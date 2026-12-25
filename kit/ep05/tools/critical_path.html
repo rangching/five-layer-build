@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>關鍵路徑計算機</title>
+<!-- 離線單檔：檔案只在你的瀏覽器裡讀取，不會上傳。算法和第 5 集「互動」分頁相同。 -->
+<style>
+  :root { --ink:#14261f; --soft:#52655b; --paper:#eef2ea; --card:#fff; --line:#cbd6cc; --green:#1f5a47; --orange:#b5470b; --red:#a3230f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:17px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif; }
+  main { max-width:900px; margin:0 auto; padding:24px 20px 48px; }
+  h1 { font-size:26px; margin:0; } h2 { font-size:20px; margin:28px 0 8px; } p { margin:6px 0; }
+  textarea { width:100%; min-height:250px; padding:12px; font:15px/1.6 ui-monospace,Menlo,Consolas,monospace; border:1px solid #7f9187; border-radius:6px; }
+  input[type=file] { font:inherit; min-height:46px; padding:8px 0; width:100%; max-width:420px; }
+  button { min-height:46px; margin:10px 0; padding:8px 22px; font:inherit; font-weight:700; color:#fff; background:var(--orange); border:0; border-radius:6px; cursor:pointer; }
+  :focus-visible { outline:3px solid #2b7fff; outline-offset:2px; }
+  .sum { font-size:20px; font-weight:700; } .err { color:var(--red); font-weight:700; } .soft { color:var(--soft); font-size:15px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); } th, td { border:1px solid var(--line); padding:6px 8px; text-align:right; font-size:15px; }
+  th:first-child, td:first-child { text-align:left; } tr.hot td { color:var(--orange); font-weight:700; }
+</style>
+</head>
+<body>
+<main>
+  <h1>關鍵路徑計算機</h1>
+  <p>選擇 tasks.csv，或把內容貼進來，就會算出最長的一串，以及不同人數要多久。</p>
+  <p><label for="file"><b>選擇任務檔</b></label> <input type="file" id="file" accept=".csv,.txt"></p>
+  <label for="text"><b>或貼上內容</b></label>
+  <textarea id="text" spellcheck="false">id,task,hours,depends_on,parallel</textarea>
+  <button id="go" type="button">計算</button>
+  <div id="out" role="status" aria-live="polite"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; };
+
+/* ---------- 讀檔：把每一行變成一個任務 ---------- */
+function cells(line) {                       // 處理 "有,逗號" 這種加了引號的格子
+  const out = []; let cur = "", quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') { if (quoted && line[i + 1] === '"') { cur += '"'; i++; } else quoted = !quoted; }
+    else if (c === "," && !quoted) { out.push(cur.trim()); cur = ""; }
+    else cur += c;
+  }
+  return [...out, cur.trim()];
+}
+function read(text) {
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter(x => x.replace(/,/g, "").trim()), errors = [], tasks = [];
+  const need = ["id", "task", "hours", "depends_on", "parallel"], head = cells(lines[0] || "");
+  if (need.some(k => !head.includes(k))) return { tasks, errors: ["第一行要是：id,task,hours,depends_on,parallel（半形逗號）"] };
+  for (const line of lines.slice(1)) {
+    const c = cells(line), row = Object.fromEntries(head.map((k, i) => [k, c[i] || ""])), hours = Number(row.hours);
+    if (!(hours > 0)) errors.push(`${row.id || "有一行"} 的工時要是大於 0 的數字，現在是「${row.hours}」`);
+    if (tasks.some(t => t.id === row.id)) errors.push(`編號 ${row.id} 出現兩次`);
+    tasks.push({ id: row.id, name: row.task, hours, deps: row.depends_on.split(/[\s;、]+/).filter(Boolean), group: row.parallel });
+  }
+  if (!tasks.length) errors.push("還沒有任何任務");
+  for (const t of tasks) for (const d of t.deps) if (!tasks.some(x => x.id === d)) errors.push(`${t.id} 要等 ${d}，但清單裡沒有 ${d}`);
+  return { tasks, errors };
+}
+
+/* ---------- 計算 ---------- */
+const byId = tasks => Object.fromEntries(tasks.map(t => [t.id, t]));
+function findLoop(tasks) {                   // 找一圈互相等待的任務，沒有就回傳 null
+  const all = byId(tasks), state = {}, path = [];
+  const go = id => {
+    if (state[id] === 2) return null;
+    if (state[id] === 1) return path.slice(path.indexOf(id));
+    state[id] = 1; path.push(id);
+    for (const d of all[id].deps) { const loop = go(d); if (loop) return loop; }
+    path.pop(); state[id] = 2; return null;
+  };
+  for (const t of tasks) { const loop = go(t.id); if (loop) return loop; }
+  return null;
+}
+function analyse(tasks) {                    // 最早開始 start、後面還拖多長 tail、餘裕 slack、最長一串 length
+  const all = byId(tasks), start = {}, tail = {}, slack = {};
+  const S = id => start[id] ?? (start[id] = Math.max(0, ...all[id].deps.map(d => S(d) + all[d].hours)));
+  const T = id => tail[id] ?? (tail[id] = all[id].hours + Math.max(0, ...tasks.filter(t => t.deps.includes(id)).map(t => T(t.id))));
+  tasks.forEach(t => { S(t.id); T(t.id); });
+  const length = Math.max(...tasks.map(t => tail[t.id]));
+  tasks.forEach(t => { slack[t.id] = length - tail[t.id] - start[t.id]; });
+  return { start, tail, slack, length };
+}
+function chains(tasks, a) {                  // 列出每一條最長的串
+  const near = (x, y) => Math.abs(x - y) < 1e-9, out = [];
+  const go = (t, path) => {
+    const next = tasks.filter(n => n.deps.includes(t.id) && near(a.slack[n.id], 0) && near(a.start[n.id], a.start[t.id] + t.hours));
+    if (!next.length) out.push([...path, t.id]); else next.forEach(n => go(n, [...path, t.id]));
+  };
+  tasks.filter(t => near(a.slack[t.id], 0) && a.start[t.id] === 0).forEach(t => go(t, []));
+  return out;
+}
+function finish(tasks, people) {             // 有人空下來，就挑後面拖最長的先做；一樣長就挑排前面的
+  const { tail } = analyse(tasks), end = {}, free = Array(people).fill(0); let now = 0;
+  while (Object.keys(end).length < tasks.length) {
+    const ready = tasks.filter(t => end[t.id] === undefined && t.deps.every(d => end[d] <= now)).sort((a, b) => tail[b.id] - tail[a.id]);
+    for (const t of ready) { const who = free.findIndex(x => x <= now); if (who < 0) break; end[t.id] = free[who] = now + t.hours; }
+    now = Math.min(...Object.values(end).filter(x => x > now));
+  }
+  return Math.max(...Object.values(end));
+}
+function groupErrors(tasks) {                // parallel 寫同一組，卻有先後關係，就是填錯
+  const all = byId(tasks), waits = (a, b) => all[a].deps.some(d => d === b || waits(d, b)), out = [];
+  for (const a of tasks) for (const b of tasks) if (a.group && a.group === b.group && a.id !== b.id && waits(a.id, b.id)) out.push(`${a.id} 和 ${b.id} 都寫 ${a.group} 組，但 ${a.id} 要等 ${b.id}，不能同時做`);
+  return out;
+}
+
+/* ---------- 畫面 ---------- */
+function table(head, rows) {
+  const t = document.createElement("table"), tr = (list, tag, cls) => { const r = el("tr", "", cls); list.forEach(x => r.append(el(tag, String(x)))); return r; };
+  t.append(tr(head, "th"), ...rows.map(r => tr(r.cells, "td", r.hot ? "hot" : ""))); return t;
+}
+function render() {
+  const { tasks, errors } = read($("text").value), out = [], num = x => String(Math.round(x * 10) / 10);
+  const loop = errors.length ? null : findLoop(tasks);
+  if (loop) errors.push("排不出來，有人在互相等：" + loop.map((id, i) => `${id} 要等 ${loop[(i + 1) % loop.length]}`).join("，") + "。");
+  if (errors.length) { $("out").replaceChildren(...errors.map(e => el("p", e, "err"))); return; }
+  const a = analyse(tasks), total = tasks.reduce((s, t) => s + t.hours, 0);
+  out.push(el("p", `總工時 ${num(total)} 小時，最長的一串 ${num(a.length)} 小時。`, "sum"));
+  chains(tasks, a).forEach(c => out.push(el("p", "關鍵路徑：" + c.join(" → "))));
+  groupErrors(tasks).forEach(e => out.push(el("p", e, "err")));
+  out.push(el("h2", "每個任務"), table(["任務", "工時", "最早開始", "可以晚多久"], tasks.map(t => ({ cells: [`${t.id} ${t.name}`, num(t.hours), num(a.start[t.id]), num(a.slack[t.id])], hot: a.slack[t.id] < 1e-9 }))));
+  out.push(el("p", "橘色是關鍵路徑上的任務，晚一小時，完工就晚一小時。", "soft"));
+  out.push(el("h2", "幾個人做"), table(["人數", "完工（小時）", "理論下限"], [1, 2, 3, 4].map(n => ({ cells: [n + " 人", num(finish(tasks, n)), num(Math.max(a.length, total / n))] }))));
+  out.push(el("p", "這裡沒有算溝通和交接的時間。清單裡漏寫的等待關係，這個工具也看不出來。", "soft"));
+  $("out").replaceChildren(...out);
+}
+$("go").addEventListener("click", render);
+$("file").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const bytes = await f.arrayBuffer(); let text = new TextDecoder("utf-8").decode(bytes);
+  if (text.includes("\uFFFD")) text = new TextDecoder("big5").decode(bytes);   // Excel 有時會存成舊的中文編碼
+  $("text").value = text.replace(/^\uFEFF/, ""); render(); e.target.value = "";
+});
+</script>
+</body>
+</html>

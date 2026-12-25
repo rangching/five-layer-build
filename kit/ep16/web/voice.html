@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>現場回報站｜用說的、用拍的</title>
+<!--
+  第 16 集：說一句話、拍一張照，整理成一筆回報。
+  三個原則：
+  1. 沒聽到的就留空，不替你猜。
+  2. 你按下確認之前，不會產生回報。
+  3. 照片只在這台裝置上處理，不會自動上傳，也不會放進「結案證據」。
+-->
+<style>
+  :root { --ink:#14261f; --soft:#4c5f55; --paper:#eef2ea; --card:#fff; --line:#cbd6cc; --edge:#7f9187; --green:#1f5a47; --orange:#b5470b; --bad:#a4211b; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:17px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif; }
+  header { background:var(--green); color:#fff; padding:18px 20px; border-bottom:6px solid var(--orange); }
+  header div, main { max-width:760px; margin:0 auto; }
+  h1 { font-size:26px; line-height:1.35; margin:0; }
+  header p { margin:2px 0 0; font-size:15px; }
+  main { padding:20px 20px 60px; }
+  section { padding:18px 0 22px; border-bottom:1px solid var(--line); }
+  h2 { font-size:20px; margin:0 0 8px; }
+  p { margin:6px 0; }
+  .soft { color:var(--soft); font-size:15px; }
+  .notice { background:#fbeee4; border-left:5px solid var(--orange); padding:10px 14px; font-size:15px; margin:10px 0; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; margin:10px 0; }
+  button, .file { min-height:50px; padding:10px 20px; font:inherit; font-weight:700; border:1px solid var(--green); border-radius:6px; background:#fff; color:var(--green); cursor:pointer; display:inline-flex; align-items:center; }
+  button.main { background:var(--orange); border-color:var(--orange); color:#fff; }
+  button.main:hover { background:#963a08; }
+  button:disabled { background:#d9ded8; border-color:#d9ded8; color:#5d6b63; cursor:not-allowed; }
+  button.on { background:var(--bad); border-color:var(--bad); color:#fff; }
+  .file { position:relative; }
+  .file input { position:absolute; inset:0; opacity:0; width:100%; cursor:pointer; }
+  :focus-visible, .file:focus-within, .levels input:focus-visible + span { outline:3px solid #2b7fff; outline-offset:2px; }
+  label.name, legend { display:block; font-weight:700; margin:16px 0 4px; padding:0; }
+  textarea, input[type=text], select { width:100%; min-height:48px; padding:9px 12px; font:inherit; color:inherit; background:#fff; border:1px solid var(--edge); border-radius:6px; }
+  .empty { border:2px dashed var(--orange); }
+  fieldset { border:0; margin:0; padding:0; }
+  .levels { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .levels label { position:relative; }
+  .levels input { position:absolute; opacity:0; }
+  .levels span { display:flex; align-items:center; justify-content:center; text-align:center; min-height:50px; padding:4px 6px; font-size:16px; line-height:1.35; background:#fff; border:1px solid var(--edge); border-radius:6px; cursor:pointer; }
+  .levels.empty { border-radius:8px; padding:4px; }
+  .levels input:checked + span { background:var(--green); border-color:var(--green); color:#fff; font-weight:700; }
+  .why { font-size:15px; color:var(--soft); margin:4px 0 0; }
+  .err { color:var(--bad); font-weight:700; font-size:15px; margin:4px 0 0; }
+  .confirm { display:flex; gap:12px; align-items:flex-start; padding:14px 0; font-weight:700; cursor:pointer; }
+  .confirm input { width:26px; height:26px; margin:2px 0 0; flex:none; }
+  canvas { display:block; max-width:100%; height:auto; border:1px solid var(--edge); cursor:crosshair; }
+  pre { background:#14261f; color:#eef1e4; padding:14px; border-radius:6px; overflow-x:auto; font:15px/1.6 "JetBrains Mono",Menlo,Consolas,monospace; }
+  .tablebox { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:15px; min-width:600px; }
+  th, td { text-align:left; vertical-align:top; padding:8px 10px 8px 0; border-bottom:1px solid var(--line); }
+  .good { color:var(--green); } .miss { color:var(--soft); } .wrong { color:var(--bad); font-weight:700; }
+</style>
+</head>
+<body>
+<header><div><h1>用說的、用拍的</h1><p>說一句話，檢查草稿，按下確認才會變成回報。</p></div></header>
+<main>
+
+<section>
+  <h2>1. 發生什麼事？在哪裡？</h2>
+  <p class="notice">按「開始說」之後，聲音可能會送到瀏覽器廠商的伺服器辨識。旁邊有人在講話，或內容不方便外流時，請直接打字。</p>
+  <div class="row"><button id="mic" type="button">開始說</button></div>
+  <p id="micState" class="soft" role="status"></p>
+  <label class="name" for="said">聽到的內容（可以直接打字或修改）</label>
+  <textarea id="said" rows="3" placeholder="例如：地下室停車場天花板在滴水，地上積水快要滑倒了"></textarea>
+  <div class="row"><button id="draft" type="button" class="main">整理成草稿</button></div>
+  <p id="saidErr" class="err" role="alert"></p>
+</section>
+
+<section>
+  <h2>2. 拍一張現場照（可以不拍）</h2>
+  <p class="soft">盡量只拍設施。拍到人臉、車牌、門牌時，點一下照片那個位置就能蓋掉。</p>
+  <div class="row">
+    <label class="file">拍照<input id="shoot" type="file" accept="image/*" capture="environment"></label>
+    <label class="file">從相簿或資料夾選<input id="pick" type="file" accept="image/*"></label>
+  </div>
+  <p id="photoState" class="soft" role="status"></p>
+  <div id="photoBox" hidden>
+    <canvas id="photo" aria-label="照片縮圖，點一下可以蓋掉該處"></canvas>
+    <div class="row"><button id="redo" type="button">拿掉遮蓋</button><button id="drop" type="button">不用這張</button></div>
+  </div>
+</section>
+
+<section id="check" hidden>
+  <h2>3. 檢查草稿</h2>
+  <p>橘色虛線框是沒聽到的，要請你補。已經填好的也可能聽錯，請逐項看過。</p>
+  <label class="name" for="title">發生什麼事</label>
+  <input type="text" id="title" maxlength="60"><p class="err" id="e-title"></p>
+  <label class="name" for="place">在哪裡</label>
+  <input type="text" id="place" maxlength="40"><p class="why" id="w-place"></p><p class="err" id="e-place"></p>
+  <label class="name" for="category">哪一類</label>
+  <select id="category"><option value="">請選一類</option></select><p class="why" id="w-category"></p><p class="err" id="e-category"></p>
+  <fieldset>
+    <legend>有多急</legend>
+    <div class="levels" id="levels">
+      <label><input type="radio" name="severity" value="1"><span>可以等</span></label>
+      <label><input type="radio" name="severity" value="2"><span>當天要處理</span></label>
+      <label><input type="radio" name="severity" value="3"><span>有立即危險</span></label>
+    </div>
+  </fieldset>
+  <p class="why" id="w-severity"></p><p class="err" id="e-severity"></p>
+  <label class="name" for="reporter">怎麼稱呼你</label>
+  <input type="text" id="reporter" maxlength="20" placeholder="暱稱就好，不要填電話" autocomplete="off"><p class="err" id="e-reporter"></p>
+  <label class="confirm"><input type="checkbox" id="sure"><span>位置、類別和緊急程度我都看過了，和現場一樣</span></label>
+  <button id="make" type="button" class="main" disabled>確認，產生回報</button>
+</section>
+
+<section id="result" hidden>
+  <h2>4. 交出去</h2>
+  <p id="time" class="soft"></p>
+  <pre id="json" tabindex="0" aria-label="回報的 JSON"></pre>
+  <div class="row">
+    <button id="copy" type="button">複製 JSON</button>
+    <button id="save" type="button">下載 JSON</button>
+    <button id="savePhoto" type="button" hidden>下載現場照縮圖</button>
+    <button id="send" type="button" class="main">送到回報站</button>
+  </div>
+  <p id="sendState" role="status"></p>
+</section>
+
+<section>
+  <h2>考考這個草稿</h2>
+  <p>下面 8 句話，人已經先寫好答案。按一下，看規則整理的和人寫的差在哪裡。</p>
+  <button id="exam" type="button">用 8 句話測試</button>
+  <p id="examSum" role="status"></p>
+  <div class="tablebox"><table id="examTable" hidden><thead><tr><th>聽到的話</th><th>位置</th><th>類別</th><th>緊急程度</th></tr></thead><tbody></tbody></table></div>
+</section>
+</main>
+
+<script id="parser">
+// ---- 整理草稿的規則。只做文字比對，沒有用到 AI，也不連網。----
+const CATEGORIES = { light: "照明", leak: "漏水", device: "設備", environment: "環境", other: "其他" };
+const LEVELS = { 1: "可以等", 2: "當天要處理", 3: "有立即危險" };
+
+const CATEGORY_WORDS = {
+  light: ["燈", "照明", "很暗"],
+  leak: ["漏水", "滴水", "積水", "淹水", "水管"],
+  device: ["電梯", "冷氣", "飲水機", "插座", "馬桶", "水龍頭", "門鎖", "投影機"],
+  environment: ["垃圾", "臭", "油漬", "落葉", "雜草", "蟑螂", "老鼠"]
+};
+const LEVEL_WORDS = {
+  3: ["火花", "冒煙", "漏電", "觸電", "瓦斯", "滑倒", "受困", "掉下來", "危險"],
+  2: ["漏水", "滴水", "積水", "不亮", "很暗", "打不開", "不能用"],
+  1: ["不急", "有空"]
+};
+const BUILDING = "[A-Za-z甲乙丙丁] ?[棟區館]";
+const FLOOR = "(?:地下)?[一二三四五六七八九十0-9]{1,3} ?樓|[Bb][1-9]|地下室|頂樓";
+const SPOT = "(?:[東西南北]側)?(?:走廊|電梯口|樓梯間|廁所|教室|停車場|機車區|大廳|門口|中庭|茶水間|會議室)";
+const PLACE = new RegExp(`(?:(?:${BUILDING}) ?的?)?(?:(?:${FLOOR}) ?的?)?(?:${SPOT})?`, "g");
+
+const found = (text, words) => words.filter(w => text.includes(w));
+
+function parsePlace(text) {
+  const all = (text.match(PLACE) || []).map(s => s.replace(/的$/, "").trim());
+  const best = all.reduce((a, b) => (b.length > a.length ? b : a), "");
+  if (!best) return { value: "", why: "沒聽到位置，請補上" };
+  const vague = !new RegExp(SPOT).test(best);
+  return { value: best, why: vague ? `只聽到「${best}」，請補上靠近哪裡` : `聽到「${best}」` };
+}
+
+function parseCategory(text) {
+  const hits = Object.entries(CATEGORY_WORDS).map(([c, words]) => [c, found(text, words)]).filter(h => h[1].length);
+  if (!hits.length) return { value: "", why: "沒聽到類別的線索，請選一類" };
+  const most = Math.max(...hits.map(h => h[1].length));
+  const top = hits.filter(h => h[1].length === most);
+  if (top.length > 1) return { value: "", why: `像「${top.map(h => CATEGORIES[h[0]]).join("」又像「")}」，請選一類` };
+  return { value: top[0][0], why: `聽到「${top[0][1].join("」「")}」` };
+}
+
+function parseSeverity(text) {
+  for (const level of [3, 2, 1]) {           // 從最急的開始找
+    const hits = found(text, LEVEL_WORDS[level]);
+    if (hits.length) return { value: level, why: `聽到「${hits.join("」「")}」` };
+  }
+  return { value: null, why: "沒聽到緊急程度的線索，請選一個" };
+}
+
+function parse(said) {
+  const text = said.replace(/嗯+|呃+|那個|就是說/g, "").replace(/^[，、。\s]+|[，、。\s]+$/g, "");
+  const place = parsePlace(text);
+  const rest = place.value ? text.replace(place.value, "") : text;   // 先拿掉位置，「電梯口」才不會被當成設備
+  return { title: text.slice(0, 60), place, category: parseCategory(rest), severity: parseSeverity(text) };
+}
+
+// ---- 8 句考題。want 是人先寫好的答案，不是程式算的。----
+const CASES = [
+  { said: "A 棟三樓走廊的燈一直閃", want: ["A 棟三樓走廊", "light", 1] },
+  { said: "地下室停車場天花板在滴水，地上積水快要滑倒了", want: ["地下室停車場", "leak", 3] },
+  { said: "二樓茶水間的飲水機不出熱水，不急", want: ["二樓茶水間", "device", 1] },
+  { said: "大廳插座冒火花", want: ["大廳", "device", 3] },
+  { said: "電梯裡的燈不亮", want: ["電梯裡", "light", 2] },
+  { said: "中庭很多落葉，不危險，有空再掃", want: ["中庭", "environment", 1] },
+  { said: "十樓走廊的門打不開", want: ["四樓走廊", "device", 2], note: "他說的是四樓" },
+  { said: "垃圾桶滿出來，味道很臭", want: ["", "environment", 1], note: "他沒說在哪裡" }
+];
+// 每一格的結果：對、留空、猜錯
+function judge(got, want) { return got === want ? "對" : (got === "" || got === null) ? "留空" : "猜錯"; }
+function runExam() {
+  return CASES.map(c => {
+    const d = parse(c.said), got = [d.place.value, d.category.value, d.severity.value];
+    return { ...c, got, mark: got.map((g, i) => judge(g, c.want[i])) };
+  });
+}
+
+// ---- 組成一筆回報，欄位和 schema/report.schema.json 一致 ----
+function isoLocal(date) {                    // 2026-12-26T09:00:00+08:00
+  const pad = n => String(Math.floor(Math.abs(n))).padStart(2, "0");
+  const off = -date.getTimezoneOffset();
+  const local = new Date(date.getTime() + off * 60000).toISOString().slice(0, 19);
+  return `${local}${off < 0 ? "-" : "+"}${pad(off / 60)}:${pad(off % 60)}`;
+}
+function checkForm(f) {                      // 回傳 {欄位: 錯誤}
+  const e = {}, len = s => s.trim().length;
+  if (len(f.title) < 4 || len(f.title) > 60) e.title = "標題要 4 到 60 個字";
+  if (len(f.place) < 2 || len(f.place) > 40) e.place = "位置要 2 到 40 個字";
+  if (!CATEGORIES[f.category]) e.category = "請選一類";
+  if (!LEVELS[f.severity]) e.severity = "請選緊急程度";
+  if (len(f.reporter) < 1 || len(f.reporter) > 20) e.reporter = "請填暱稱，1 到 20 個字";
+  return e;
+}
+function makeReport(f, id, now) {
+  return { id, title: f.title.trim(), place: f.place.trim(), category: f.category, severity: f.severity,
+    status: "new", reporter: f.reporter.trim(), assignee: null,
+    evidence: [],                            // 現場照是「壞掉的樣子」，不是修好的證據，所以留空
+    created_at: now, updated_at: now };
+}
+</script>
+
+<script>
+const $ = id => document.getElementById(id);
+const FIELDS = ["title", "place", "category", "severity", "reporter"];
+let report = null, photoName = "", draftAt = 0;
+
+for (const [code, name] of Object.entries(CATEGORIES)) $("category").add(new Option(name, code));
+
+// ---- 語音：有支援才用，沒有就打字 ----
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+const SPEECH_ERRORS = {
+  "not-allowed": "沒有麥克風權限。可以在網址列旁邊的設定打開，或直接打字。",
+  "service-not-allowed": "這個瀏覽器不允許語音辨識，請直接打字。",
+  "network": "語音辨識連不上網路，請直接打字。",
+  "no-speech": "沒聽到聲音。靠近一點再試，或直接打字。",
+  "audio-capture": "找不到麥克風，請直接打字。"
+};
+let listener = null;
+if (!Speech) {
+  $("mic").hidden = true;
+  $("micState").textContent = "這個瀏覽器不支援語音輸入，請直接打字，功能都一樣。";
+}
+$("mic").onclick = () => {
+  if (listener) { listener.stop(); return; }
+  listener = new Speech();
+  listener.lang = "zh-TW";
+  listener.interimResults = true;            // 邊說邊顯示，聽錯能馬上發現
+  let failed = false, ended = 0;
+  listener.onspeechend = () => { ended = performance.now(); };
+  listener.onresult = event => {
+    $("said").value = [...event.results].map(r => r[0].transcript).join("");
+  };
+  listener.onerror = event => { failed = true; $("micState").textContent = SPEECH_ERRORS[event.error] || "語音辨識失敗，請直接打字。"; };
+  listener.onend = () => {
+    listener = null;
+    $("mic").textContent = "開始說"; $("mic").classList.remove("on");
+    if (failed) return;
+    if (!$("said").value.trim()) { $("micState").textContent = SPEECH_ERRORS["no-speech"]; return; }
+    const wait = ended ? `瀏覽器認定你說完之後，又等了 ${((performance.now() - ended) / 1000).toFixed(1)} 秒。` : "";
+    showDraft();
+    $("micState").textContent = `聽完了。${wait}草稿在下面。`;
+  };
+  try {
+    listener.start();
+    $("mic").textContent = "說完了"; $("mic").classList.add("on");
+    $("micState").textContent = "正在聽……說清楚「在哪裡」和「有沒有危險」。";
+  } catch { listener = null; $("micState").textContent = "麥克風打不開，請直接打字。"; }
+};
+
+// ---- 草稿：填進表單，等人確認 ----
+function showDraft() {
+  const said = $("said").value.trim();
+  $("saidErr").textContent = said ? "" : "先說一句話，或打一句話。";
+  if (!said) return;
+  const d = parse(said);
+  $("title").value = d.title;
+  $("place").value = d.place.value;
+  $("category").value = d.category.value;
+  document.querySelectorAll("[name=severity]").forEach(r => { r.checked = Number(r.value) === d.severity.value; });
+  for (const k of ["place", "category", "severity"]) $("w-" + k).textContent = d[k].why;
+  $("check").hidden = false;
+  draftAt = performance.now();
+  changed();
+  $("check").scrollIntoView({ block: "start" });
+}
+$("draft").onclick = showDraft;
+
+function readForm() {
+  const picked = document.querySelector("[name=severity]:checked");
+  return { title: $("title").value, place: $("place").value, category: $("category").value,
+    severity: picked ? Number(picked.value) : null, reporter: $("reporter").value };
+}
+function changed() {                         // 內容一改，之前的確認就不算數
+  const f = readForm();
+  $("sure").checked = false; $("make").disabled = true; $("result").hidden = true; report = null;
+  $("place").classList.toggle("empty", !f.place.trim());
+  $("category").classList.toggle("empty", !f.category);
+  $("levels").classList.toggle("empty", !f.severity);
+  FIELDS.forEach(k => { $("e-" + k).textContent = ""; });
+}
+$("check").addEventListener("input", event => { if (event.target.id !== "sure") changed(); });
+$("sure").onchange = () => { $("make").disabled = !$("sure").checked; };
+
+$("make").onclick = () => {
+  const f = readForm(), errors = checkForm(f);
+  FIELDS.forEach(k => { $("e-" + k).textContent = errors[k] || ""; });
+  const first = FIELDS.find(k => errors[k]);
+  if (first) { (first === "severity" ? document.querySelector("[name=severity]") : $(first)).focus(); return; }
+  report = makeReport(f, "R-0006", isoLocal(new Date()));   // 沒有伺服器時的練習編號
+  $("time").textContent = `從草稿出現到你按下確認，花了 ${((performance.now() - draftAt) / 1000).toFixed(1)} 秒。`;
+  $("json").textContent = JSON.stringify(report, null, 2);
+  const online = location.protocol.startsWith("http") && !location.hostname.endsWith(".github.io");   // 課程網站沒有回報站的伺服器，不要把內容送過去
+  $("send").hidden = !online;
+  $("send").disabled = false;
+  $("sendState").textContent = online ? "" : "這裡沒有回報站的伺服器，所以只能複製或下載。要送出，請從回報站的網址打開這一頁。";
+  $("savePhoto").hidden = !photoName;
+  $("result").hidden = false;
+  $("result").scrollIntoView({ block: "start" });
+};
+
+// ---- 交出去 ----
+function download(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("json").textContent); $("sendState").textContent = "已複製。"; }
+  catch { getSelection().selectAllChildren($("json")); $("sendState").textContent = "已選取，請按 Ctrl＋C 或 Command＋C。"; }
+};
+$("save").onclick = () => download(new Blob([$("json").textContent + "\n"], { type: "application/json" }), "voice_report.json");
+$("savePhoto").onclick = () => $("photo").toBlob(b => download(b, `${report.id}-before.jpg`), "image/jpeg", 0.8);
+
+$("send").onclick = async () => {
+  $("send").disabled = true; $("sendState").textContent = "送出中……";
+  const { title, place, category, severity, reporter } = report;   // 編號、狀態、時間由伺服器決定
+  try {
+    const res = await fetch("/api/reports", { method: "POST",
+      headers: { "Content-Type": "application/json", "X-Role": "reporter", "X-User": encodeURIComponent(reporter) },
+      body: JSON.stringify({ title, place, category, severity, reporter }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `伺服器回應 ${res.status}`);
+    for (const key of Object.keys(report)) report[key] = data[key];   // 換成伺服器存下來的內容
+    $("json").textContent = JSON.stringify(report, null, 2);
+    $("sendState").textContent = `送出成功，編號 ${report.id}。`;
+  } catch (e) {
+    $("send").disabled = false;
+    $("sendState").textContent = `沒有送成功：${e.message}。內容還在，可以再按一次，或先下載 JSON。`;
+  }
+};
+
+// ---- 照片：在這台裝置上縮小、重畫、遮蓋 ----
+const canvas = $("photo"), pen = canvas.getContext("2d");
+let picture = null;
+function drawPhoto() { pen.drawImage(picture, 0, 0, canvas.width, canvas.height); }
+function loadPhoto(event) {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    URL.revokeObjectURL(url); picture = img;
+    const scale = Math.min(1, 800 / Math.max(img.naturalWidth, img.naturalHeight));
+    canvas.width = Math.round(img.naturalWidth * scale); canvas.height = Math.round(img.naturalHeight * scale);
+    drawPhoto(); photoName = file.name; $("photoBox").hidden = false;
+    if (report) $("savePhoto").hidden = false;
+    canvas.toBlob(b => { $("photoState").textContent = `原檔 ${Math.ceil(file.size / 1024)} KB，縮圖 ${Math.ceil(b.size / 1024)} KB。照片還在這台裝置上，沒有上傳。`; }, "image/jpeg", 0.8);
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); $("photoState").textContent = "這張圖打不開，請改選 JPG 或 PNG。"; };
+  img.src = url;
+}
+$("shoot").onchange = loadPhoto; $("pick").onchange = loadPhoto;
+canvas.onclick = event => {                  // 蓋上不透明色塊，不用模糊，模糊有機會被還原
+  const box = canvas.getBoundingClientRect(), size = canvas.width / 6;
+  pen.fillStyle = "#14261f";
+  pen.fillRect((event.clientX - box.left) / box.width * canvas.width - size / 2, (event.clientY - box.top) / box.height * canvas.height - size / 2, size, size);
+};
+$("redo").onclick = drawPhoto;
+$("drop").onclick = () => { picture = null; photoName = ""; $("photoBox").hidden = true; $("savePhoto").hidden = true; $("photoState").textContent = "已拿掉照片。"; };
+
+// ---- 考題 ----
+$("exam").onclick = () => {
+  const rows = runExam(), marks = rows.flatMap(r => r.mark), count = m => marks.filter(x => x === m).length;
+  $("examSum").textContent = `${marks.length} 格：對 ${count("對")}、留空 ${count("留空")}、猜錯 ${count("猜錯")}。`;
+  const label = [v => v || "（空白）", v => CATEGORIES[v] || "（空白）", v => LEVELS[v] || "（空白）"];
+  const body = $("examTable").tBodies[0]; body.replaceChildren();
+  for (const r of rows) {
+    const tr = body.insertRow();
+    tr.insertCell().textContent = r.said + (r.note ? `（${r.note}）` : "");
+    r.mark.forEach((m, i) => {
+      const td = tr.insertCell();
+      td.className = { "對": "good", "留空": "miss", "猜錯": "wrong" }[m];
+      td.textContent = m === "對" ? `對：${label[i](r.got[i])}` : m === "留空" ? `留空，人寫 ${label[i](r.want[i])}` : `猜錯：${label[i](r.got[i])}，人寫 ${label[i](r.want[i])}`;
+    });
+  }
+  $("examTable").hidden = false;
+};
+</script>
+</body>
+</html>

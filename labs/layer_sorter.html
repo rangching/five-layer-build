@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>技術歸層器｜五層建造學</title>
+<style>
+/* shared:css:start */
+:root{
+  --bg:#0C1A16;--surface:#13261F;--surface2:#1A3229;--line:#2B463B;--axis:#7D9A8C;
+  --text:#EEF1E4;--dim:#A9BBAF;--accent:#FF8A3D;--ok:#8FD19E;--warn:#FF8E80;
+  --L1:#1F5A47;--L2:#2F7A60;--L3:#4F9E80;--L4:#86C5A6;--L5:#C9E8D3;
+  --ease:cubic-bezier(.22,1,.36,1);color-scheme:dark
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ol,ul{margin:0}
+h1{font-size:24px;line-height:1.35;font-weight:700;text-wrap:balance}
+h2{font-size:16px;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,label{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.page{max-width:1280px;margin:0 auto;padding:14px 24px 40px}
+.small{font-size:14px;line-height:1.6}
+.dim{color:var(--dim)}
+sup,sub{font-size:14px;line-height:0}
+.num{font-variant-numeric:tabular-nums}
+.big{font-size:36px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.ok{color:var(--ok)} .warn{color:var(--warn)} .hot{color:var(--accent)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:4px 28px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.head>div:first-child{padding-bottom:10px;flex:1 1 420px}
+.head p{color:var(--dim);max-width:44em}
+.tabs{display:flex}
+.tabs button{min-height:46px;padding:0 16px;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;color:var(--dim);font-weight:600;white-space:nowrap}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+.stage svg{display:block;width:100%}
+.tint{background:var(--surface);border-radius:10px;padding:16px}
+.sec{border-top:1px solid var(--line);margin-top:24px;padding-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:20px 40px}
+.sec h2{margin-bottom:6px}
+.sec p+p{margin-top:8px}
+
+.btn{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--axis)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+select,input[type=number],input[type=text]{min-height:44px;background:var(--surface2);border:1px solid var(--axis);border-radius:8px;padding:0 10px}
+
+.range{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline}
+.range output{font-weight:700;font-variant-numeric:tabular-nums}
+.range input{grid-column:1/-1;width:100%;height:44px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+.range input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--accent) var(--p,50%),var(--line) var(--p,50%))}
+.range input::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+.range input::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent)}
+.range input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--text);border:4px solid var(--accent)}
+.range input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--text);border:4px solid var(--accent)}
+
+.tries{list-style:none;padding:0}
+.tries li{position:relative;padding:4px 0 4px 32px}
+.tries li::before{content:"";position:absolute;left:2px;top:9px;width:18px;height:18px;border:2px solid var(--axis);border-radius:5px}
+.tries li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:var(--bg);font-size:14px;line-height:15px;text-align:center;font-weight:700}
+.tries li.done{color:var(--dim)}
+
+svg text{font-size:14px;fill:var(--dim);font-family:inherit}
+svg .halo{paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+
+@media (max-width:760px){
+  .page{padding:12px 16px 32px}
+  .stage,.sec{grid-template-columns:minmax(0,1fr)}
+  .stage{gap:16px}
+  .head>div:first-child{flex-basis:100%}
+  .tabs{width:100%}
+  .tabs button{flex:1;padding:0 6px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+/* shared:css:end */
+/* 地層圖 */
+.strata{position:relative;height:clamp(392px,calc(100vh - 170px),600px);display:grid;grid-template-rows:repeat(5,minmax(0,1fr));padding-top:12px}
+.strata>svg{position:absolute;inset:0;height:100%;border-radius:0 0 10px 10px}
+.layer{position:relative;display:grid;grid-template-columns:206px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:8px 16px;background:none;border:0;text-align:left;border-radius:8px}
+.layer b{display:block;line-height:1.4}
+.layer .q{display:block;font-size:14px;line-height:1.4}
+.layer .v{font-size:14px;text-align:right}
+.layer[data-layer=onto],.layer[data-layer=epi]{color:var(--text)}
+.layer[data-layer=method],.layer[data-layer=how],.layer[data-layer=tool]{color:var(--bg)}
+.layer::after{content:"";position:absolute;inset:3px;border:3px solid var(--accent);border-radius:8px;opacity:0;transition:opacity .15s var(--ease);pointer-events:none}
+.layer.over::after{opacity:1}
+.placing .layer:hover::after{opacity:.75}
+.layer:focus-visible{outline-color:var(--text);outline-offset:-5px}
+.tags{display:flex;flex-wrap:wrap;gap:4px 6px}
+.tag{background:var(--bg);color:var(--text);border-radius:6px;padding:2px 9px;font-size:14px;line-height:1.6;white-space:nowrap}
+.tag i{font-style:normal;font-weight:700;margin-right:5px}
+/* 手上的卡 */
+.hand{min-height:236px;display:flex;flex-direction:column;gap:6px}
+.grab{font-size:24px;font-weight:700;line-height:1.35;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;display:flex;align-items:center;gap:10px;min-height:44px}
+.grab::before{content:"";flex:none;width:12px;height:22px;background:radial-gradient(circle,var(--axis) 2px,transparent 2.5px) 0 0/6px 7px}
+.grab.fixed{cursor:default}.grab.fixed::before{display:none}
+.hand .btn{margin-top:auto;align-self:flex-start}
+.tray{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:none;font-size:14px;user-select:none;-webkit-user-select:none}
+.chip:hover{border-color:var(--axis)}
+.chip[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:700}
+.ghost{position:fixed;z-index:9;left:0;top:0;pointer-events:none;background:var(--accent);color:var(--bg);font-weight:700;padding:8px 14px;border-radius:8px}
+.sum dt{font-weight:700;margin-top:8px}.sum dd{margin:0;color:var(--dim);font-size:14px;line-height:1.6}.sum{margin:0}
+/* 可靠度 */
+#rel .ctl{display:grid;gap:4px}
+.pair{display:grid;gap:12px;margin-bottom:10px}
+.pair>div{border-left:4px solid var(--accent);padding-left:12px}
+.pair>div+div{border-left-color:var(--L5)}
+@media (min-width:761px) and (max-height:640px){.hand{min-height:206px;padding:12px 16px}.pair{grid-template-columns:1fr 1fr;gap:10px}.pair .x{display:none}}
+@media (max-width:760px){
+  .stage.sort>div:first-child{order:2}
+  .strata{height:auto;grid-template-rows:none;grid-auto-rows:minmax(66px,auto)}
+  .layer{grid-template-columns:minmax(0,1fr);padding:10px 12px;align-content:center}
+  .layer .n{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .layer .v,.tags:empty{display:none}
+  .chip{min-height:44px}
+  .hand{min-height:216px;padding:12px 14px}
+  .stage.sort .right{display:contents}.stage.sort .hand{order:1}.stage.sort .rest{order:3}
+  .pair{grid-template-columns:1fr 1fr;gap:10px;margin:0}
+  #rel .right{display:contents}#rel .pair{order:1}#rel .fig{order:2}#rel .ctl{order:3}#rel #half{order:4}
+  .pair .x{display:none}
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="head">
+    <div><h1 id="h1">這項技術，屬於哪一層？</h1><p id="task"></p></div>
+    <div class="tabs" role="tablist" aria-label="兩個練習">
+      <button role="tab" aria-controls="sort">技術歸層器</button>
+      <button role="tab" aria-controls="rel">多步可靠度</button>
+    </div>
+  </header>
+
+  <section id="sort" role="tabpanel" aria-label="技術歸層器">
+    <div class="stage sort">
+      <div><div class="strata" id="strata"></div></div>
+      <div class="right">
+        <div class="tint hand" id="hand"></div>
+        <div class="rest"><p class="small dim" id="left" style="margin-top:12px"></p><div class="tray" id="tray"></div></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div><h2>試試看</h2><ol id="try1"></ol></div>
+      <div><h2>怎麼算的</h2>
+        <p>每張卡有一個主要的層，看它主要回答哪一題。放對算「命中」；放在另一個也說得通的層算「沾邊」，不計入命中。命中率＝命中張數 ÷ 已放張數，只算第一次放的位置。</p>
+        <p class="dim">地層表面的波浪表示變動快慢：越往上越常翻動。這是本課的教學判斷，不是量測值。</p></div>
+    </div>
+  </section>
+
+  <section id="rel" role="tabpanel" aria-label="多步可靠度" hidden>
+    <div class="stage">
+      <div class="fig"><svg id="fig" role="img" aria-label="步數與整串成功率的曲線"></svg></div>
+      <div class="right">
+        <div class="pair">
+          <div><p class="small">不檢查，一路做到底</p><p class="big hot" id="r0"></p><p class="small dim x" id="r0x"></p></div>
+          <div><p class="small">每步檢查，錯了重做</p><p class="big" id="r1" style="color:var(--L5)"></p><p class="small dim x" id="r1x"></p></div>
+        </div>
+        <div class="ctl">
+          <div class="range"><label for="p">單步成功率 p</label><output for="p"></output><input type="range" id="p" min="0.5" max="1" step="0.01" value="0.9"></div>
+          <div class="range"><label for="n">步數 n</label><output for="n"></output><input type="range" id="n" min="1" max="50" step="1" value="8"></div>
+          <div class="range"><label for="k">失敗最多重做 k 次</label><output for="k"></output><input type="range" id="k" min="0" max="5" step="1" value="1"></div>
+        </div>
+        <p class="small dim" id="half"></p>
+      </div>
+    </div>
+    <div class="sec">
+      <div><h2>試試看</h2><ol id="try2"></ol></div>
+      <div><h2>怎麼算的</h2>
+        <p>不檢查：每一步都要對，整串成功率＝p 連乘 n 次，也就是 pⁿ。</p>
+        <p>每步檢查、最多重做 k 次：一步要連錯 k＋1 次才算失敗，所以單步變成 1−(1−p)<sup>k+1</sup>，再連乘 n 次。</p>
+        <p class="num" id="work"></p>
+        <p class="dim">前提有三個：檢查抓得到每一個錯，也不會把對的當成錯；每一步、每一次重做互相獨立；每次做的成功率都是 p。真實工作常常不符合，例如 AI 用同一個誤解重做三次，三次都會錯。</p></div>
+    </div>
+  </section>
+</main>
+<a class="back" href="../index.html#u01/lab" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;color:var(--L5)">← 回第 1 集</a><script>if (self !== top) document.querySelector(".back").remove();</script>
+<script>
+/* shared:js:start */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function pct(x, d = 1) {
+  if (x >= 1) return "100％";
+  if (x <= 0) return "0％";
+  const lo = Math.pow(10, -d), v = x * 100;
+  if (v < lo) return "<" + lo.toFixed(d) + "％";
+  if (v > 100 - lo) return ">" + (100 - lo).toFixed(d) + "％";
+  return v.toFixed(d) + "％";
+}
+function S(tag, attrs = {}, text) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+}
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function check(name, got, want, tol = 0) {
+  const ok = typeof want === "number" && typeof got === "number" ? Math.abs(got - want) <= tol : JSON.stringify(got) === JSON.stringify(want);
+  return { name, got, want, ok };
+}
+function say(text) {
+  let el = $("#say");
+  if (!el) { el = document.createElement("div"); el.id = "say"; el.className = "sr"; el.setAttribute("aria-live", "polite"); document.body.append(el); }
+  el.textContent = text;
+}
+function onSize(el, fn) {
+  let w = 0;
+  new ResizeObserver(() => { const n = Math.round(el.clientWidth); if (n && n !== w) { w = n; requestAnimationFrame(() => fn(n)); } }).observe(el);
+}
+// <div class="range"><label for="p">…</label><output for="p"></output><input type="range" id="p" …></div>
+function bindRange(id, fmt, fn) {
+  const i = document.getElementById(id), o = $(`output[for="${id}"]`);
+  const show = () => {
+    const v = +i.value; o.textContent = fmt(v); i.setAttribute("aria-valuetext", fmt(v));
+    i.style.setProperty("--p", ((v - i.min) / (i.max - i.min) * 100) + "%");
+  };
+  i.addEventListener("input", () => { show(); fn(+i.value); });
+  show();
+  return { get: () => +i.value, set: v => { i.value = v; show(); } };
+}
+// <div class="tabs" role="tablist" aria-label="…"><button role="tab" aria-controls="面板 id">…</button></div>
+function tabs(root, fn = () => {}) {
+  const bs = $$("[role=tab]", root);
+  const pick = (b, focus) => {
+    bs.forEach(x => {
+      const on = x === b; x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1;
+      document.getElementById(x.getAttribute("aria-controls")).hidden = !on;
+    });
+    if (focus) b.focus();
+    fn(b.getAttribute("aria-controls"));
+  };
+  bs.forEach((b, i) => {
+    b.type = "button"; b.addEventListener("click", () => pick(b));
+    b.addEventListener("keydown", e => {
+      const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: bs.length - 1 }[e.key];
+      if (j != null) { e.preventDefault(); pick(bs[(j + bs.length) % bs.length], true); }
+    });
+  });
+  pick(bs[0]);
+  return { go: id => pick(bs.find(b => b.getAttribute("aria-controls") === id)) };
+}
+// list：[{t: "任務文字", done: () => 布林}]；完成後保持打勾
+function tries(el, list) {
+  el.classList.add("tries");
+  el.innerHTML = list.map(x => `<li><span>${esc(x.t)}</span><span class="sr"></span></li>`).join("");
+  return () => list.forEach((x, i) => {
+    const li = el.children[i];
+    if (!li.classList.contains("done") && x.done()) { li.classList.add("done"); li.lastChild.textContent = "（完成）"; }
+  });
+}
+async function copyText(area, btn) {
+  const old = btn.dataset.label || (btn.dataset.label = btn.textContent);
+  let ok = false;
+  try { await navigator.clipboard.writeText(area.value); ok = true; }
+  catch (e) { area.focus(); area.select(); try { ok = document.execCommand("copy"); } catch (e2) { ok = false; } }
+  btn.textContent = ok ? "已複製" : "已選取，請按 Ctrl／⌘＋C";
+  say(btn.textContent); setTimeout(() => { btn.textContent = old; }, 1800);
+}
+// opt：{w, h, x:[小,大], y:[小,大], xt:[刻度], yt:[刻度], fx, fy, xl:"橫軸名", pad:{l,r,t,b}}
+function chart(svg, opt) {
+  const { w, h, x, y, xt, yt, fx = String, fy = String, xl = "" } = opt, p = { l: 48, r: 14, t: 14, b: 46, ...opt.pad };
+  svg.replaceChildren(); svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.style.height = h + "px";
+  const X = v => p.l + (v - x[0]) / (x[1] - x[0]) * (w - p.l - p.r), Y = v => h - p.b - (v - y[0]) / (y[1] - y[0]) * (h - p.t - p.b);
+  yt.forEach(v => {
+    svg.append(S("line", { x1: p.l, x2: w - p.r, y1: Y(v), y2: Y(v), stroke: "var(--line)", "stroke-width": 1 }));
+    svg.append(S("text", { x: p.l - 8, y: Y(v) + 5, "text-anchor": "end" }, fy(v)));
+  });
+  xt.forEach(v => svg.append(S("text", { x: X(v), y: h - p.b + 20, "text-anchor": "middle" }, fx(v))));
+  if (xl) svg.append(S("text", { x: (p.l + w - p.r) / 2, y: h - 5, "text-anchor": "middle" }, xl));
+  const path = pts => pts.map(([a, b], i) => (i ? "L" : "M") + X(a).toFixed(1) + " " + Y(b).toFixed(1)).join("");
+  return {
+    X, Y,
+    line: (pts, attrs = {}) => svg.appendChild(S("path", { d: path(pts), fill: "none", stroke: "var(--accent)", "stroke-width": 3, "stroke-linejoin": "round", ...attrs })),
+    area: (up, low, attrs = {}) => svg.appendChild(S("path", { d: path(up) + path([...low].reverse()).replace("M", "L") + "Z", fill: "var(--L2)", "fill-opacity": .35, ...attrs })),
+    label: (px, py, text, attrs = {}) => svg.appendChild(S("text", { x: px, y: py, class: "halo", ...attrs }, text))
+  };
+}
+/* shared:js:end */
+
+/* ---------- 1. 資料與純函式 ---------- */
+const LAYERS = [
+  { id: "onto", no: 1, n: "本體論", q: "系統裡有什麼？彼此什麼關係？", v: "變動以年計", c: "var(--L1)", amp: 0 },
+  { id: "epi", no: 2, n: "認識論", q: "我憑什麼相信它是對的？", v: "變動慢", c: "var(--L2)", amp: 1.5 },
+  { id: "method", no: 3, n: "方法論", q: "為什麼選這條路？", v: "變動中等", c: "var(--L3)", amp: 3.5 },
+  { id: "how", no: 4, n: "方法", q: "一步一步怎麼做？", v: "變動快", c: "var(--L4)", amp: 5.5 },
+  { id: "tool", no: 5, n: "工具", q: "今天用什麼做？", v: "變動以月計", c: "var(--L5)", amp: 8 }
+];
+const L = Object.fromEntries(LAYERS.map(x => [x.id, x]));
+// what：放之前看的說明；why：放之後的理由
+const CARDS = [
+  { n: "MCP", main: "tool", also: ["how"], what: "一套公開的約定，讓 AI 用同一種接法連到外部的程式和資料。", why: "它規定 AI 怎麼接上外部工具。換掉它，你的規格、測試和驗收條件都不用重寫。" },
+  { n: "領域模型", main: "onto", what: "一張圖，寫出現場有哪些東西，以及它們怎麼連在一起。", why: "回報、處理人、狀態各是什麼，怎麼連在一起。這張圖錯了，上面每一層都會跟著錯。" },
+  { n: "變異測試", main: "epi", what: "故意把程式改壞一小處，看原本的測試會不會發現。", why: "故意把程式改壞，看測試抓不抓得到。它檢查的是你的證據夠不夠力。" },
+  { n: "寫程式的 AI", main: "tool", what: "你用中文說需求，它幫你寫出和修改程式的助手。", why: "哪一家好用，幾個月就會變。會寫規格、會驗收的人，換哪一家都能接著做。" },
+  { n: "規格驅動開發", main: "method", also: ["how"], what: "動手之前，先把要什麼、怎樣算完成寫清楚。", why: "先講清楚要什麼，再讓 AI 動手。它改變的是你選擇先做哪件事。" },
+  { n: "冪等重試", main: "how", what: "失敗了就再送一次，而且保證重送不會多做一遍。", why: "同一則通知送兩次，結果要和送一次相同。這個做法比任何自動化平台都活得久。" },
+  { n: "AI 評測", main: "epi", also: ["how"], what: "準備一份有標準答案的考卷，讓 AI 作答再算分數。", why: "它回答「我憑什麼相信這個 AI 夠好」。沒有考卷，換模型就只能憑感覺。" },
+  { n: "程式碼編輯器", main: "tool", what: "用來打開、修改、儲存程式檔案的軟體。", why: "換一套編輯器，你的檔案內容一個字都不會變。挑順手的，夠用就好。" },
+  { n: "狀態轉換規則", main: "onto", what: "規定一筆回報能從哪個狀態走到哪個狀態。", why: "它說的是「已分派」「已結案」之間有什麼關係。換語言、換工具，這些關係都還在。" },
+  { n: "Agent Skills", main: "how", also: ["tool"], what: "把你常交代 AI 的做法寫成一個資料夾，它需要時自己讀。", why: "把你反覆交代的做法寫成一個資料夾，讓 AI 需要時自己讀。值錢的是裡面的做法。" },
+  { n: "駕馭工程", main: "method", also: ["how"], what: "事前給 AI 引導，事後裝上檢查，讓它在範圍內工作。", why: "你選擇用引導和檢查管住 AI，而不是期待它自己變乖。選哪條路，就是方法論。" },
+  { n: "知識圖譜", main: "onto", also: ["epi"], what: "把人、事、物和它們的關係存成一張可以查的圖。", why: "把事物和關係存成一張可以查的圖，還能記下每件事從何時到何時成立。" }
+];
+const judge = (card, layer) => card.main === layer ? "hit" : (card.also || []).includes(layer) ? "near" : "miss";
+const tally = picks => CARDS.reduce((s, c) => { const l = picks[c.n]; if (l) { s.done++; s[judge(c, l)]++; } return s; }, { done: 0, hit: 0, near: 0, miss: 0 });
+const namesIn = layer => CARDS.filter(c => c.main === layer).map(c => c.n);
+
+const chain = (p, n) => Math.pow(p, n);
+const stepWith = (p, k) => 1 - Math.pow(1 - p, k + 1);
+const chainWith = (p, n, k) => chain(stepWith(p, k), n);
+function belowHalf(p) { if (p >= 1) return Infinity; let n = 1; while (chain(p, n) >= .5) n++; return n; }
+
+/* ---------- 2A. 歸層器 ---------- */
+const picks = {};
+let cur = CARDS[0].n, shown = null;                    // cur：手上的卡；shown：剛放完、正在看理由的卡
+const card = n => CARDS.find(c => c.n === n), rest = () => CARDS.filter(c => !picks[c.n]);
+const MARK = { hit: ["✓", "ok", "命中"], near: ["≈", "", "沾邊"], miss: ["✗", "warn", "放錯層"] };
+
+$("#strata").innerHTML = [...LAYERS].reverse().map(l => `<button class="layer" type="button" data-layer="${l.id}">
+  <span class="n"><b>${l.no}　${l.n}</b><span class="q">${l.q}</span></span><span class="tags"></span><span class="v">${l.v}</span></button>`).join("");
+
+function drawStrata(w) {
+  const box = $("#strata"), old = $("svg", box), h = box.clientHeight, svg = S("svg", { viewBox: `0 0 ${w} ${h}`, "aria-hidden": "true" });
+  [...LAYERS].reverse().forEach(l => {
+    const y = $(`[data-layer=${l.id}]`).offsetTop, a = l.amp;
+    let d = `M0 ${h}`;
+    for (let x = 0; x <= w + 6; x += 6) d += `L${x} ${(y + a * (.62 * Math.sin(x / 17 + l.no) + .38 * Math.sin(x / 7.3 + 2 * l.no))).toFixed(1)}`;
+    svg.append(S("path", { d: d + `L${w} ${h}Z`, fill: l.c }));
+  });
+  old && old.remove(); box.prepend(svg);
+}
+
+function render() {
+  const left = rest(), t = tally(picks), hand = $("#hand");
+  LAYERS.forEach(l => {
+    const here = CARDS.filter(c => picks[c.n] && c.main === l.id), b = $(`[data-layer=${l.id}]`);
+    $(".tags", b).innerHTML = here.map(c => { const m = MARK[judge(c, picks[c.n])]; return `<span class="tag"><i class="${m[1]}">${m[0]}</i>${esc(c.n)}</span>`; }).join("");
+    b.setAttribute("aria-label", `第 ${l.no} 層 ${l.n}：${l.q}${here.length ? " 已有 " + here.map(c => c.n).join("、") : ""}`);
+  });
+  $("#strata").classList.toggle("placing", !shown && !!cur);
+  $("#tray").innerHTML = left.map(c => `<button class="chip" type="button" data-card="${esc(c.n)}" aria-pressed="${!shown && c.n === cur}">${esc(c.n)}</button>`).join("");
+  $("#left").textContent = left.length ? `還有 ${left.length} 張，可以先挑認得的` + (t.done ? `。目前命中 ${t.hit}／${t.done}` : "") : "";
+
+  if (shown) {
+    const c = card(shown), l = L[c.main], g = L[picks[c.n]], v = judge(c, g.id), m = MARK[v];
+    hand.innerHTML = `<p class="${m[1]}"><b>${m[0]} ${m[2]}</b></p><p class="grab fixed">${esc(c.n)}</p>
+      <p>${v === "hit" ? `屬於「${l.n}」層。` : v === "near" ? `「${g.n}」也說得通，但它主要屬於「${l.n}」層。` : `你放在「${g.n}」，那層問「${g.q}」這張主要屬於「${l.n}」，問的是「${l.q}」`}${esc(c.why)}</p>
+      <button class="btn primary" type="button" id="next">${left.length ? "下一張" : "看總結"}</button>`;
+  } else if (cur) {
+    hand.innerHTML = `<p class="grab" data-card="${esc(cur)}">${esc(cur)}</p><p>${esc(card(cur).what)}</p>
+      <p class="small dim" style="margin-top:auto">拖到地層上，或點一層；鍵盤按 1 到 5。</p>`;
+  } else {
+    const miss = CARDS.filter(c => judge(c, picks[c.n]) !== "hit").map(c => c.n);
+    hand.innerHTML = `<p>命中 <span class="big hot" id="score">${t.hit}</span> ／ ${CARDS.length}${t.near ? `，另有 ${t.near} 張沾邊` : ""}</p>
+      <dl class="sum"><dt>值得學透</dt><dd id="deep">${[...namesIn("onto"), ...namesIn("epi")].join("、")}</dd>
+      <dt>學會判斷何時該用</dt><dd>${namesIn("method").join("、")}</dd>
+      <dt>照做一次，留下自己的版本</dt><dd>${namesIn("how").join("、")}</dd>
+      <dt>夠用就好，記下查核日與替代品</dt><dd id="enough">${namesIn("tool").join("、")}</dd>
+      ${miss.length ? `<dt>再想一次</dt><dd>${miss.join("、")}</dd>` : ""}</dl>
+      <button class="btn" type="button" id="again" style="margin-top:12px">重新放一次</button>`;
+  }
+  $("#next") && ($("#next").onclick = next);
+  $("#again") && ($("#again").onclick = () => { for (const k in picks) delete picks[k]; cur = CARDS[0].n; shown = null; render(); });
+  drawStrata($("#strata").clientWidth);
+  upd1();
+}
+function next() { shown = null; cur = (rest()[0] || {}).n || null; render(); }
+function place(layer, byKey) {
+  if (shown || !cur) return;
+  const c = card(cur); picks[c.n] = layer; shown = c.n;
+  render();
+  const m = MARK[judge(c, layer)][2];
+  say(`${m}。${c.n} 主要屬於${L[c.main].n}。${c.why}`);
+  if (byKey) $("#next").focus({ preventScroll: true });
+}
+const upd1 = tries($("#try1"), [
+  { t: "把「變異測試」放進你覺得對的層，讀一次理由。", done: () => !!picks["變異測試"] },
+  { t: "故意把「領域模型」放進「工具」層，看它說你混淆了哪兩個問題。", done: () => picks["領域模型"] === "tool" },
+  { t: "12 張全部放完，從總結裡挑一項「值得學透」的，今天先記住它回答哪一題。", done: () => tally(picks).done === CARDS.length }
+]);
+
+$("#strata").addEventListener("click", e => { const b = e.target.closest("[data-layer]"); if (b) place(b.dataset.layer, e.detail === 0); });
+$("#tray").addEventListener("click", e => { const b = e.target.closest("[data-card]"); if (b) { cur = b.dataset.card; shown = null; render(); const c = $$("#tray .chip").find(x => x.dataset.card === cur); c && c.focus({ preventScroll: true }); } });
+document.addEventListener("keydown", e => {
+  if ($("#sort").hidden || e.metaKey || e.ctrlKey || e.altKey || !/^[1-5]$/.test(e.key)) return;
+  place(LAYERS[+e.key - 1].id, true);
+});
+// 拖曳：移動超過 6px 才算；觸控只從卡名拖，其他地方照常捲動
+let drag = null;
+const overLayer = e => { const t = document.elementFromPoint(e.clientX, e.clientY); return t && t.closest("[data-layer]"); };
+document.addEventListener("pointerdown", e => {
+  const s = e.target.closest("[data-card]");
+  if (!s || e.button || (e.pointerType === "touch" && !s.classList.contains("grab"))) return;
+  drag = { n: s.dataset.card, x: e.clientX, y: e.clientY, g: null };
+});
+document.addEventListener("pointermove", e => {
+  if (!drag) return;
+  if (!drag.g) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+    drag.g = document.createElement("div"); drag.g.className = "ghost"; drag.g.textContent = drag.n; document.body.append(drag.g);
+  }
+  drag.g.style.transform = `translate(${e.clientX}px,${e.clientY}px) translate(-50%,-60%)`;
+  const o = overLayer(e); $$(".layer").forEach(l => l.classList.toggle("over", l === o));
+});
+function endDrag(e, drop) {
+  if (!drag) return;
+  const d = drag; drag = null; $$(".layer").forEach(l => l.classList.remove("over"));
+  if (!d.g) return;
+  d.g.remove();
+  const o = drop && overLayer(e);
+  if (o) { cur = d.n; shown = null; place(o.dataset.layer); }
+}
+document.addEventListener("pointerup", e => endDrag(e, true));
+document.addEventListener("pointercancel", e => endDrag(e, false));
+
+/* ---------- 2B. 可靠度 ---------- */
+let p = .9, n = 8, k = 1;
+function drawRel() {
+  const svg = $("#fig"), w = svg.clientWidth || svg.parentElement.clientWidth;
+  if (!w) return;
+  const mob = w < 480, h = mob ? 270 : clamp(innerHeight - 170, 380, 560), N = 50, xs = Array.from({ length: N }, (_, i) => i + 1);
+  const c = chart(svg, { w, h, x: [1, N], y: [0, 1], xt: [1, 10, 20, 30, 40, 50], yt: [0, .25, .5, .75, 1], fy: v => v * 100 + "％", xl: "步數 n", pad: { t: 22, r: 18 } });
+  const low = xs.map(i => [i, chain(p, i)]), up = xs.map(i => [i, chainWith(p, i, k)]), a = chain(p, n), b = chainWith(p, n, k);
+  c.area(up, low);
+  svg.append(S("line", { x1: c.X(n), x2: c.X(n), y1: c.Y(0), y2: c.Y(1), stroke: "var(--axis)", "stroke-width": 1, "stroke-dasharray": "3 4" }));
+  c.line(up, { stroke: "var(--L5)", "stroke-dasharray": "9 5" });
+  c.line(low);
+  svg.append(S("circle", { cx: c.X(n), cy: c.Y(b), r: 7, fill: "var(--L5)", stroke: "var(--bg)", "stroke-width": 2 }));
+  svg.append(S("circle", { cx: c.X(n), cy: c.Y(a), r: 7, fill: "var(--accent)", stroke: "var(--bg)", "stroke-width": 2 }));
+  // 標籤：曲線往右下降，所以寫右邊就放在線上方，寫左邊就放在線下方，不壓線
+  const right = n > 30, tx = c.X(n) + (right ? -12 : 12), an = { "text-anchor": right ? "end" : "start", "font-weight": 700 };
+  let yb = clamp(c.Y(b) + (right ? 24 : -10), 14, c.Y(0) - 8), ya = clamp(c.Y(a) + (right ? 24 : -4), 14, c.Y(0) - 8);
+  if (k === 0) c.label(tx, yb, `不檢查 ${pct(a)}`, { ...an, style: "fill:var(--accent)" });
+  else {
+    if (ya - yb < 22) { yb = right ? Math.min(yb, c.Y(0) - 32) : Math.max(14, ya - 24); ya = yb + 24; }
+    c.label(tx, yb, `有檢查 ${pct(b)}`, { ...an, style: "fill:var(--L5)" });
+    c.label(tx, ya, `不檢查 ${pct(a)}`, { ...an, style: "fill:var(--accent)" });
+  }
+  $("#fig").setAttribute("aria-label", `單步成功率 ${pct(p, 0)}、${n} 步：不檢查 ${pct(a)}，每步檢查最多重做 ${k} 次 ${pct(b)}`);
+}
+function renderRel() {
+  const a = chain(p, n), b = chainWith(p, n, k), hf = belowHalf(p);
+  $("#r0").textContent = pct(a); $("#r1").textContent = pct(b);
+  $("#r0x").textContent = `做 100 次，平均約 ${Math.round(a * 100)} 次從頭到尾都對`;
+  $("#r1x").textContent = k ? `做 100 次，平均約 ${Math.round(b * 100)} 次從頭到尾都對` : "重做 0 次，等於沒有補救";
+  $("#half").textContent = hf === Infinity ? "每一步都不會錯，才不怕步數變多。" : `不檢查：第 ${hf} 步起，整串成功的機會不到一半。`;
+  $("#work").textContent = `現在：${p.toFixed(2)} 連乘 ${n} 次＝${pct(a)}；單步變 ${pct(stepWith(p, k), 2)}，連乘 ${n} 次＝${pct(b)}`;
+  drawRel(); upd2();
+}
+const is = (x, y) => Math.abs(x - y) < 1e-9;
+const upd2 = tries($("#try2"), [
+  { t: "把 p 調到 95％、n 調到 10。每步看起來都很可靠，整串剩多少？", done: () => is(p, .95) && n === 10 },
+  { t: "p 和 n 不動，把重做次數從 0 調到 1，看兩條線之間多出來的面積。", done: () => is(p, .95) && n === 10 && k === 1 && seen0 },
+  { t: "把 p 調到 80％，猜猜第幾步開始不到一半，再看圖對答案。", done: () => is(p, .8) }
+]);
+let seen0 = false;
+bindRange("p", v => pct(v, 0), v => { p = v; renderRel(); });
+bindRange("n", v => v + " 步", v => { n = v; renderRel(); });
+bindRange("k", v => v + " 次", v => { k = v; if (!k) seen0 = true; renderRel(); });
+
+/* ---------- 啟動 ---------- */
+const HEAD = { sort: ["這項技術，屬於哪一層？", "把 12 張技術卡放進五層，看看哪些值得學透、哪些夠用就好。"], rel: ["每步九成可靠，連做八步呢？", "調整單步成功率和步數，再加上檢查與重做，看整串成功率怎麼變。"] };
+tabs($(".tabs"), id => { $("#h1").textContent = HEAD[id][0]; $("#task").textContent = HEAD[id][1]; id === "rel" ? renderRel() : drawStrata($("#strata").clientWidth); });
+render();
+onSize($("#strata"), drawStrata); onSize($(".fig"), drawRel);
+
+/* ---------- 3. 自我測試：want 由 Python 或手算另外得出 ---------- */
+window.__selftest = () => [
+  check("0.95 連乘 10 次", chain(.95, 10), .5987369392, 1e-9),
+  check("0.99 連乘 50 次", chain(.99, 50), .6050060671, 1e-9),
+  check("p=0.95 重做 1 次的單步", stepWith(.95, 1), .9975, 1e-12),
+  check("p=0.95、10 步、重做 1 次", chainWith(.95, 10, 1), .9752793832, 1e-9),
+  check("p=0.8、20 步、重做 2 次", chainWith(.8, 20, 2), .8515956671, 1e-9),
+  check("重做 0 次等於不檢查", chainWith(.9, 10, 0), .3486784401, 1e-9),
+  check("0.95 第 14 步不到一半", belowHalf(.95), 14),
+  check("0.8 第 4 步不到一半", belowHalf(.8), 4),
+  check("五層張數", LAYERS.map(l => namesIn(l.id).length), [3, 2, 2, 2, 3]),
+  check("MCP 放工具", judge(card("MCP"), "tool"), "hit"),
+  check("MCP 放方法", judge(card("MCP"), "how"), "near"),
+  check("MCP 放本體論", judge(card("MCP"), "onto"), "miss"),
+  check("百分比字樣", [pct(.5987), pct(1), pct(.99999), pct(.0001)], ["59.9％", "100％", ">99.9％", "<0.1％"])
+];
+</script>
+</body>
+</html>

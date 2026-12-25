@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>變異測試場｜五層建造學</title>
+<style>
+/* shared:css:start */
+:root{
+  --bg:#0C1A16;--surface:#13261F;--surface2:#1A3229;--line:#2B463B;--axis:#7D9A8C;
+  --text:#EEF1E4;--dim:#A9BBAF;--accent:#FF8A3D;--ok:#8FD19E;--warn:#FF8E80;
+  --L1:#1F5A47;--L2:#2F7A60;--L3:#4F9E80;--L4:#86C5A6;--L5:#C9E8D3;
+  --ease:cubic-bezier(.22,1,.36,1);color-scheme:dark
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ol,ul{margin:0}
+h1{font-size:24px;line-height:1.35;font-weight:700;text-wrap:balance}
+h2{font-size:16px;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,label{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.page{max-width:1280px;margin:0 auto;padding:14px 24px 40px}
+.small{font-size:14px;line-height:1.6}
+.dim{color:var(--dim)}
+sup,sub{font-size:14px;line-height:0}
+.num{font-variant-numeric:tabular-nums}
+.big{font-size:36px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.ok{color:var(--ok)} .warn{color:var(--warn)} .hot{color:var(--accent)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:4px 28px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.head>div:first-child{padding-bottom:10px;flex:1 1 420px}
+.head p{color:var(--dim);max-width:44em}
+.tabs{display:flex}
+.tabs button{min-height:46px;padding:0 16px;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;color:var(--dim);font-weight:600;white-space:nowrap}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+.stage svg{display:block;width:100%}
+.tint{background:var(--surface);border-radius:10px;padding:16px}
+.sec{border-top:1px solid var(--line);margin-top:24px;padding-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:20px 40px}
+.sec h2{margin-bottom:6px}
+.sec p+p{margin-top:8px}
+
+.btn{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--axis)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+select,input[type=number],input[type=text]{min-height:44px;background:var(--surface2);border:1px solid var(--axis);border-radius:8px;padding:0 10px}
+
+.range{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline}
+.range output{font-weight:700;font-variant-numeric:tabular-nums}
+.range input{grid-column:1/-1;width:100%;height:44px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+.range input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--accent) var(--p,50%),var(--line) var(--p,50%))}
+.range input::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+.range input::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent)}
+.range input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--text);border:4px solid var(--accent)}
+.range input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--text);border:4px solid var(--accent)}
+
+.tries{list-style:none;padding:0}
+.tries li{position:relative;padding:4px 0 4px 32px}
+.tries li::before{content:"";position:absolute;left:2px;top:9px;width:18px;height:18px;border:2px solid var(--axis);border-radius:5px}
+.tries li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:var(--bg);font-size:14px;line-height:15px;text-align:center;font-weight:700}
+.tries li.done{color:var(--dim)}
+
+svg text{font-size:14px;fill:var(--dim);font-family:inherit}
+svg .halo{paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+
+@media (max-width:760px){
+  .page{padding:12px 16px 32px}
+  .stage,.sec{grid-template-columns:minmax(0,1fr)}
+  .stage{gap:16px}
+  .head>div:first-child{flex-basis:100%}
+  .tabs{width:100%}
+  .tabs button{flex:1;padding:0 6px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+/* shared:css:end */
+/* 矩陣 */
+.mx{--c:minmax(0,1fr);position:relative}
+.mrow{display:grid;grid-template-columns:minmax(0,232px) repeat(12,var(--c)) 48px;align-items:center;width:100%;height:clamp(27px,calc((100vh - 218px)/13),42px);padding:0;border:0;border-top:1px solid var(--line);background:none;text-align:left}
+.mrow.hd{height:26px;border:0;color:var(--dim);position:sticky;top:0;background:var(--bg);z-index:2}
+button.mrow:hover{background:var(--surface)}
+button.mrow[aria-pressed=true]{background:var(--surface2);box-shadow:inset 4px 0 0 var(--accent)}
+.mrow .nm{padding-left:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.mrow .nm b{display:inline-block;width:34px}
+.mrow .x{display:grid;place-items:center;font-size:14px}
+.mrow .x i{display:grid;place-items:center;width:min(26px,88%);height:20px;border-radius:4px;font-style:normal;font-weight:700;line-height:1}
+.mrow .kill i{background:var(--ok);color:var(--bg)}
+.mrow .live i{border:1px solid var(--axis);color:var(--axis)}
+.mrow .off i{color:var(--line)}
+.mrow.hd .use{color:var(--text);font-weight:700}
+.mrow .st{font-size:14px;text-align:right;font-weight:700}
+#info{margin-top:10px;min-height:92px}
+#info p{font-size:14px;line-height:1.6}
+.src,.cl,.cl code{font-variant-ligatures:none!important}
+.src{font:14px/1.6 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.src{color:var(--dim);padding-left:2ch;text-indent:-2ch}
+#info p.src{line-height:1.7}
+.src del,.src ins{text-decoration:none;color:var(--text);padding:1px 4px;border-radius:4px}
+.src del{background:rgba(255,142,128,.3)}
+.src ins{background:rgba(143,209,158,.3)}
+/* 右側 */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+.pair>div{border-left:4px solid var(--L5);padding-left:12px}
+.pair>div+div{border-left-color:var(--accent)}
+.pre{display:flex;gap:6px;margin-bottom:6px}
+.pre .btn{min-height:36px;padding:0 10px;font-size:14px;flex:1}
+.tl{list-style:none;padding:0}
+.tl label{display:grid;grid-template-columns:22px 22px minmax(0,1fr) auto;gap:6px;align-items:center;min-height:clamp(26px,calc((100vh - 268px)/12),36px);font-size:14px;line-height:1.35}
+.tl label:hover{background:var(--surface)}
+.tl input{width:18px;height:18px;margin:0 0 0 2px;accent-color:var(--L4)}
+.tl b{text-align:right}
+/* 看程式 */
+.cd{background:var(--surface);border-radius:10px;padding:10px 0}
+.cl{display:grid;grid-template-columns:74px minmax(0,1fr);align-items:baseline;border-left:4px solid var(--L4);font:14px/1.7 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+.cl.no{border-left-color:var(--warn);background:rgba(255,142,128,.1)}
+.cl.na{border-left-color:transparent}
+.cl .n{font:14px/1.7 "Noto Sans TC","PingFang TC",sans-serif;color:var(--dim);padding-left:10px;white-space:nowrap}
+.cl.no .n{color:var(--warn)}
+.cl code{font:inherit;text-indent:-2ch;white-space:pre-wrap;overflow-wrap:anywhere;padding-right:10px}
+.zh{padding:0 12px 5px 78px;font-size:14px;line-height:1.5;color:var(--dim);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.zh button{min-height:26px;padding:0 8px;border:1px solid var(--axis);border-radius:6px;background:none;font-size:14px;color:var(--text)}
+.zh button.k{border-color:var(--ok);color:var(--ok)}.zh button.l{border-color:var(--warn);color:var(--warn)}
+#dock{display:none}
+@media (min-width:761px) and (max-height:640px){.pair{margin-bottom:6px}.pair .small{line-height:1.4}.pair .big{line-height:1.05}.pre .btn{min-height:32px}.pre{margin-bottom:2px}.cl{line-height:1.5}.cl .n{line-height:1.5}.zh{padding-bottom:3px;line-height:1.35}}
+@media (max-width:760px){
+  .mrow{grid-template-columns:repeat(12,minmax(0,1fr));height:auto;min-height:60px;padding:4px 6px 6px 10px;row-gap:2px}
+  .mrow .nm{grid-column:1/11;grid-row:1;padding:0}.mrow .st{grid-column:11/13;grid-row:1}
+  .mrow .x{grid-row:2}
+  .mrow.hd{min-height:28px}.mrow.hd .nm,.mrow.hd .st{display:none}.mrow.hd .x{grid-row:1}
+  .pre .btn{min-height:44px;padding:0 4px}.tl label{min-height:44px}
+  .right{display:contents}.right>.pair{order:1}.right>.pick{order:2}.left{order:3}
+  .cl{grid-template-columns:62px minmax(0,1fr)}.zh{padding-left:14px}.zh button{min-height:44px;min-width:44px}
+  .page{padding-bottom:84px}
+  #dock{display:block;position:fixed;left:0;right:0;bottom:0;z-index:5;min-height:56px;padding:8px 16px;border:0;border-top:1px solid var(--axis);background:var(--surface2);text-align:left;font-size:14px;line-height:1.5}
+  #dock b{font-size:16px}#dock .go{float:right;text-decoration:underline;text-underline-offset:4px;line-height:24px}
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="head">
+    <div><h1>每一行都跑過了，就抓得到錯嗎？</h1><p>我們故意把程式改壞 13 次。勾選測試，看哪些改壞的版本會被抓到。</p></div>
+    <div class="tabs" role="tablist" aria-label="兩種看法">
+      <button role="tab" aria-controls="tMx">抓錯矩陣</button>
+      <button role="tab" aria-controls="tSrc">看程式</button>
+    </div>
+  </header>
+  <div class="stage">
+    <div class="left">
+      <section id="tMx" role="tabpanel" aria-label="抓錯矩陣">
+        <div class="mx" id="mx"></div>
+        <div id="info" aria-live="polite"></div>
+      </section>
+      <section id="tSrc" role="tabpanel" aria-label="看程式" hidden>
+        <div class="cd" id="cd"></div>
+        <p class="small dim" style="margin-top:8px">左邊是勾選的測試跑過這一行幾次。M 開頭的按鈕是改在這一行的變異體，綠色抓到了，紅色漏掉。</p>
+      </section>
+    </div>
+    <div class="right">
+      <div class="pair">
+        <div><p class="small">行覆蓋率</p><p class="big" id="cov" style="color:var(--L5)"></p><p class="small dim" id="covx"></p></div>
+        <div><p class="small">變異分數</p><p class="big hot" id="ms"></p><p class="small dim" id="msx"></p></div>
+      </div>
+      <div class="pick">
+        <div class="pre"><button class="btn" type="button" data-pre="1,8">只求跑過</button><button class="btn" type="button" data-pre="all">全部勾選</button><button class="btn" type="button" data-pre="">全部清掉</button></div>
+        <ul class="tl" id="tl" aria-label="測試案例"></ul>
+      </div>
+    </div>
+  </div>
+  <section class="sec">
+    <div><h2>試試看</h2><ol id="tries"></ol></div>
+    <div><h2>怎麼算的</h2>
+      <p>變異體：把程式改壞一小處的版本。只要有一個勾選的測試，結果和正確答案不同，就算抓到（常見說法是「殺死」）。</p>
+      <p>變異分數＝抓到的 ÷ 能被抓到的。M12 改了寫法，但結果永遠一樣，叫等價變異體，不放進分母，所以是 12 個。</p>
+      <p>行覆蓋率＝至少跑過一次的行數 ÷ 全部行數。它只說「有跑到」，不說「出錯時會發現」。</p>
+      <p class="dim" id="ran"></p>
+      <p class="dim">程式用 JavaScript 寫，規則和現場回報站相同，為了放進一頁只節錄幾條。</p></div>
+  </section>
+</main>
+<style>@media (max-width:760px){.back{margin-bottom:110px}}</style><a class="back" href="../index.html#u08/lab" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;color:var(--L5)">← 回第 8 集</a><script>if (self !== top) document.querySelector(".back").remove();</script>
+<button type="button" id="dock"><span class="go">看分數</span><b></b><br><span></span></button>
+<script>
+/* shared:js:start */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function pct(x, d = 1) {
+  if (x >= 1) return "100％";
+  if (x <= 0) return "0％";
+  const lo = Math.pow(10, -d), v = x * 100;
+  if (v < lo) return "<" + lo.toFixed(d) + "％";
+  if (v > 100 - lo) return ">" + (100 - lo).toFixed(d) + "％";
+  return v.toFixed(d) + "％";
+}
+function S(tag, attrs = {}, text) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+}
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function check(name, got, want, tol = 0) {
+  const ok = typeof want === "number" && typeof got === "number" ? Math.abs(got - want) <= tol : JSON.stringify(got) === JSON.stringify(want);
+  return { name, got, want, ok };
+}
+function say(text) {
+  let el = $("#say");
+  if (!el) { el = document.createElement("div"); el.id = "say"; el.className = "sr"; el.setAttribute("aria-live", "polite"); document.body.append(el); }
+  el.textContent = text;
+}
+function onSize(el, fn) {
+  let w = 0;
+  new ResizeObserver(() => { const n = Math.round(el.clientWidth); if (n && n !== w) { w = n; requestAnimationFrame(() => fn(n)); } }).observe(el);
+}
+// <div class="range"><label for="p">…</label><output for="p"></output><input type="range" id="p" …></div>
+function bindRange(id, fmt, fn) {
+  const i = document.getElementById(id), o = $(`output[for="${id}"]`);
+  const show = () => {
+    const v = +i.value; o.textContent = fmt(v); i.setAttribute("aria-valuetext", fmt(v));
+    i.style.setProperty("--p", ((v - i.min) / (i.max - i.min) * 100) + "%");
+  };
+  i.addEventListener("input", () => { show(); fn(+i.value); });
+  show();
+  return { get: () => +i.value, set: v => { i.value = v; show(); } };
+}
+// <div class="tabs" role="tablist" aria-label="…"><button role="tab" aria-controls="面板 id">…</button></div>
+function tabs(root, fn = () => {}) {
+  const bs = $$("[role=tab]", root);
+  const pick = (b, focus) => {
+    bs.forEach(x => {
+      const on = x === b; x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1;
+      document.getElementById(x.getAttribute("aria-controls")).hidden = !on;
+    });
+    if (focus) b.focus();
+    fn(b.getAttribute("aria-controls"));
+  };
+  bs.forEach((b, i) => {
+    b.type = "button"; b.addEventListener("click", () => pick(b));
+    b.addEventListener("keydown", e => {
+      const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: bs.length - 1 }[e.key];
+      if (j != null) { e.preventDefault(); pick(bs[(j + bs.length) % bs.length], true); }
+    });
+  });
+  pick(bs[0]);
+  return { go: id => pick(bs.find(b => b.getAttribute("aria-controls") === id)) };
+}
+// list：[{t: "任務文字", done: () => 布林}]；完成後保持打勾
+function tries(el, list) {
+  el.classList.add("tries");
+  el.innerHTML = list.map(x => `<li><span>${esc(x.t)}</span><span class="sr"></span></li>`).join("");
+  return () => list.forEach((x, i) => {
+    const li = el.children[i];
+    if (!li.classList.contains("done") && x.done()) { li.classList.add("done"); li.lastChild.textContent = "（完成）"; }
+  });
+}
+async function copyText(area, btn) {
+  const old = btn.dataset.label || (btn.dataset.label = btn.textContent);
+  let ok = false;
+  try { await navigator.clipboard.writeText(area.value); ok = true; }
+  catch (e) { area.focus(); area.select(); try { ok = document.execCommand("copy"); } catch (e2) { ok = false; } }
+  btn.textContent = ok ? "已複製" : "已選取，請按 Ctrl／⌘＋C";
+  say(btn.textContent); setTimeout(() => { btn.textContent = old; }, 1800);
+}
+// opt：{w, h, x:[小,大], y:[小,大], xt:[刻度], yt:[刻度], fx, fy, xl:"橫軸名", pad:{l,r,t,b}}
+function chart(svg, opt) {
+  const { w, h, x, y, xt, yt, fx = String, fy = String, xl = "" } = opt, p = { l: 48, r: 14, t: 14, b: 46, ...opt.pad };
+  svg.replaceChildren(); svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.style.height = h + "px";
+  const X = v => p.l + (v - x[0]) / (x[1] - x[0]) * (w - p.l - p.r), Y = v => h - p.b - (v - y[0]) / (y[1] - y[0]) * (h - p.t - p.b);
+  yt.forEach(v => {
+    svg.append(S("line", { x1: p.l, x2: w - p.r, y1: Y(v), y2: Y(v), stroke: "var(--line)", "stroke-width": 1 }));
+    svg.append(S("text", { x: p.l - 8, y: Y(v) + 5, "text-anchor": "end" }, fy(v)));
+  });
+  xt.forEach(v => svg.append(S("text", { x: X(v), y: h - p.b + 20, "text-anchor": "middle" }, fx(v))));
+  if (xl) svg.append(S("text", { x: (p.l + w - p.r) / 2, y: h - 5, "text-anchor": "middle" }, xl));
+  const path = pts => pts.map(([a, b], i) => (i ? "L" : "M") + X(a).toFixed(1) + " " + Y(b).toFixed(1)).join("");
+  return {
+    X, Y,
+    line: (pts, attrs = {}) => svg.appendChild(S("path", { d: path(pts), fill: "none", stroke: "var(--accent)", "stroke-width": 3, "stroke-linejoin": "round", ...attrs })),
+    area: (up, low, attrs = {}) => svg.appendChild(S("path", { d: path(up) + path([...low].reverse()).replace("M", "L") + "Z", fill: "var(--L2)", "fill-opacity": .35, ...attrs })),
+    label: (px, py, text, attrs = {}) => svg.appendChild(S("text", { x: px, y: py, class: "halo", ...attrs }, text))
+  };
+}
+/* shared:js:end */
+
+/* ---------- 1. 被測的程式、變異體、測試 ---------- */
+// 每行：[程式, 白話, 要不要算進覆蓋率]
+const SRC = [
+  ['const MOVES = { new: ["assigned", "rejected"], assigned: ["doing", "new"], doing: ["done", "assigned"], done: ["doing"], rejected: [] };', "7 條允許的狀態路線", 0],
+  ["function validate(r) {", "", 0],
+  ["  const errs = [];", "準備一張空的錯誤清單", 1],
+  ['  if (r.title.length < 4 || r.title.length > 60) errs.push("title");', "標題少於 4 字或超過 60 字，記一筆", 1],
+  ['  if (r.severity < 1 || r.severity > 3) errs.push("severity");', "緊急程度不在 1 到 3，記一筆", 1],
+  ['  if (["assigned", "doing", "done"].includes(r.status) && !r.assignee) errs.push("assignee");', "分派之後卻沒有處理人，記一筆", 1],
+  ["  return errs;", "交出錯誤清單，空的就是通過", 1],
+  ["}", "", 0],
+  ["function can_move(r, to) {", "", 0],
+  ['  if (!MOVES[r.status].includes(to)) return [false, "不在允許的路線裡"];', "不在 7 條路線裡，拒絕", 1],
+  ['  if (to === "assigned" && !r.assignee) return [false, "要先指定處理人"];', "要分派卻沒有處理人，拒絕", 1],
+  ['  if (to === "done" && r.evidence.length < 1) return [false, "要先附上證據"];', "要結案卻沒有證據，拒絕", 1],
+  ['  return [true, ""];', "都沒擋下，同意", 1],
+  ["}", "", 0]
+];
+// 變異體：改第 ln 行，把 a 換成 b；b 是 null 代表整行刪掉
+const MUTS = [
+  { id: 1, ln: 3, a: ".length < 4", b: ".length <= 4", n: "標題下限 < 4 改成 <= 4", need: "標題剛好 4 個字的回報，它應該通過" },
+  { id: 2, ln: 3, a: "> 60", b: "> 61", n: "標題上限 60 改成 61", need: "標題剛好 61 個字的回報，它應該被擋" },
+  { id: 3, ln: 3, a: "||", b: "&&", n: "標題的「或」改成「而且」", need: "標題太短或太長的回報。沒有標題能同時太短又太長，所以檢查等於失效" },
+  { id: 4, ln: 4, a: "< 1", b: "< 0", n: "緊急程度下限 1 改成 0", need: "緊急程度 0 的回報，它應該被擋" },
+  { id: 5, ln: 4, a: "> 3", b: ">= 3", n: "緊急程度 > 3 改成 >= 3", need: "緊急程度剛好 3 的回報，它應該通過" },
+  { id: 6, ln: 5, b: null, n: "刪掉「要有處理人」", need: "已分派卻沒有處理人的回報" },
+  { id: 7, ln: 0, a: 'new: ["assigned", "rejected"]', b: 'new: ["assigned", "rejected", "done"]', n: "多開一條 新回報→結案", need: "從新回報直接結案，而且處理人和證據都有，這樣才不會被別的檢查擋掉" },
+  { id: 8, ln: 9, b: null, n: "刪掉「路線」檢查", need: "走一條不允許的路線，而且處理人和證據都有" },
+  { id: 9, ln: 9, a: "!MOVES", b: "MOVES", n: "路線檢查反過來", need: "任何一個換狀態的測試" },
+  { id: 10, ln: 10, b: null, n: "刪掉「分派要有人」", need: "沒有處理人就想分派" },
+  { id: 11, ln: 11, a: "< 1", b: "< 0", n: "證據 < 1 改成 < 0", need: "沒有證據就想結案" },
+  { id: 12, ln: 11, a: "< 1", b: "<= 0", n: "證據 < 1 改成 <= 0", eq: true },
+  { id: 13, ln: 12, a: "true", b: "false", n: "最後的同意改成拒絕", need: "一個應該被同意的換狀態" }
+];
+const rep = o => ({ title: "走廊燈不亮了", severity: 2, status: "new", assignee: null, evidence: [], ...o });
+const EV = [{ type: "note", value: "已換燈管", at: "2026-12-26T09:00:00+08:00" }];
+// 測試：用哪個函式、給什麼、正確答案
+const TESTS = [
+  { n: "一筆正常的回報", s: "通過", f: "validate", in: [rep()], want: [] },
+  { n: "標題 3 個字", s: "擋下", f: "validate", in: [rep({ title: "燈壞了" })], want: ["title"] },
+  { n: "標題剛好 4 個字", s: "通過", f: "validate", in: [rep({ title: "電燈壞了" })], want: [] },
+  { n: "標題 61 個字", s: "擋下", f: "validate", in: [rep({ title: "燈".repeat(61) })], want: ["title"] },
+  { n: "緊急程度 3", s: "通過", f: "validate", in: [rep({ severity: 3 })], want: [] },
+  { n: "緊急程度 0", s: "擋下", f: "validate", in: [rep({ severity: 0 })], want: ["severity"] },
+  { n: "已分派卻沒有處理人", s: "擋下", f: "validate", in: [rep({ status: "assigned" })], want: ["assignee"] },
+  { n: "新回報→已分派，有處理人", s: "同意", f: "can_move", in: [rep({ assignee: "阿水" }), "assigned"], want: [true, ""] },
+  { n: "新回報→結案，資料都有", s: "拒絕", f: "can_move", in: [rep({ assignee: "阿水", evidence: EV }), "done"], want: [false, "不在允許的路線裡"] },
+  { n: "新回報→已分派，沒處理人", s: "拒絕", f: "can_move", in: [rep(), "assigned"], want: [false, "要先指定處理人"] },
+  { n: "處理中→結案，沒有證據", s: "拒絕", f: "can_move", in: [rep({ status: "doing", assignee: "阿水" }), "done"], want: [false, "要先附上證據"] },
+  { n: "處理中→結案，有證據", s: "同意", f: "can_move", in: [rep({ status: "doing", assignee: "阿水", evidence: EV }), "done"], want: [true, ""] }
+];
+let runs = 0;                                                       // 真的呼叫了幾次
+function mutate(m) {
+  const lines = SRC.map(l => l[0]);
+  if (m) lines[m.ln] = m.b === null ? "" : lines[m.ln].replace(m.a, m.b);
+  return lines;
+}
+// 把文字變成真的函式；hit 有給時，在每一行前面插入計數
+function build(lines, hit) {
+  const code = lines.map((l, i) => hit && SRC[i][2] ? `hit(${i});${l}` : l).join("\n");
+  return new Function("hit", code + "\nreturn { validate, can_move };")(hit);
+}
+function passes(prog, t) {
+  runs++;
+  try { return JSON.stringify(prog[t.f](...t.in)) === JSON.stringify(t.want); } catch (e) { return false; }
+}
+// 回傳每個變異體被哪些測試抓到
+const kills = sel => MUTS.map(m => { const p = build(mutate(m)); return sel.filter(k => !passes(p, TESTS[k - 1])); });
+function coverage(sel) {
+  const n = SRC.map(() => 0), p = build(mutate(null), i => { n[i]++; });
+  const green = sel.every(k => passes(p, TESTS[k - 1]));
+  const all = SRC.map((l, i) => i).filter(i => SRC[i][2]), done = all.filter(i => n[i] > 0).length;
+  return { n, done, all: all.length, rate: done / all.length, green };
+}
+function score(sel) {
+  const k = kills(sel), real = MUTS.map((m, i) => i).filter(i => !MUTS[i].eq), got = real.filter(i => k[i].length).length;
+  return { k, got, all: real.length, rate: got / real.length };
+}
+
+/* ---------- 2. 畫面 ---------- */
+let sel = [1, 8], cur = 1, touched = false;
+const p0 = x => Math.round(x * 100) + "％";
+$("#tl").innerHTML = TESTS.map((t, i) => `<li><label><input type="checkbox" data-t="${i + 1}"><b>${i + 1}</b><span>${t.n}</span><span class="dim">${t.s}</span></label></li>`).join("");
+const state = (m, k) => m.eq ? ["等價", "dim"] : k.length ? ["抓到", "ok"] : ["漏掉", "warn"];
+
+function render() {
+  runs = 0;
+  const c = coverage(sel), s = score(sel), ran = runs, on = i => sel.includes(i);
+  $("#cov").textContent = p0(c.rate); $("#covx").textContent = `${c.all} 行跑過 ${c.done} 行`;
+  $("#ms").textContent = p0(s.rate); $("#msx").textContent = `${s.all} 個抓到 ${s.got} 個`;
+  $("#ran").textContent = sel.length ? `剛才你的瀏覽器真的執行了 ${ran} 次：1 個正確版本加 ${MUTS.length} 個變異體，各跑 ${sel.length} 個測試。正確版本${c.green ? "全部通過" : "有測試沒過"}。` : "還沒勾任何測試，所以什麼都沒執行。";
+  $("#mx").innerHTML = `<div class="mrow hd"><span class="nm small">改壞的地方</span>${TESTS.map((t, i) => `<span class="x${on(i + 1) ? " use" : ""}">${i + 1}</span>`).join("")}<span class="st" style="font-weight:400">結果</span></div>` +
+    MUTS.map((m, i) => { const k = s.k[i], st = state(m, k); return `<button class="mrow" type="button" data-m="${m.id}" aria-pressed="${m.id === cur}" aria-label="M${m.id} ${esc(m.n)}，${st[0]}${k.length ? "，抓到它的測試 " + k.join("、") : ""}"><span class="nm"><b>M${m.id}</b>${esc(m.n)}</span>` +
+      TESTS.map((t, j) => !on(j + 1) ? `<span class="x off"><i>·</i></span>` : k.includes(j + 1) ? `<span class="x kill"><i>✓</i></span>` : `<span class="x live"><i>–</i></span>`).join("") + `<span class="st ${st[1]}">${st[0]}</span></button>`; }).join("");
+  // 選到的變異體
+  const m = MUTS[cur - 1], k = s.k[cur - 1], old = SRC[m.ln][0].trim(), neu = m.b === null ? "" : old.replace(m.a, m.b), cut = x => m.ln === 0 ? "new: [" + x.split("new: [")[1].split("]")[0] + "]" : x;
+  const ran1 = m.ln === 0 || c.n[m.ln] > 0;
+  const whole = m.b === null, mark = (s, x, tag) => { const i = s.indexOf(x); return whole ? `<${tag}>${esc(s)}</${tag}>` : esc(s.slice(0, i)) + `<${tag}>${esc(x)}</${tag}>` + esc(s.slice(i + x.length)); };
+  $("#info").innerHTML = "<p>" +
+    (m.eq ? `<b>M12 等價。</b>證據的筆數只會是 0、1、2…，「少於 1」和「小於等於 0」是同一件事。沒有測試分得出來，所以不計分。`
+      : k.length ? `<b class="ok">M${m.id} 抓到了。</b>測試 ${k.join("、")} 的結果和正確答案不同。`
+      : `<b class="warn">M${m.id} 漏掉了。</b>${!sel.length ? "還沒有勾任何測試。" : ran1 && m.ln ? "這一行跑過了，但結果碰巧和正確版本一樣。" : m.ln ? "這一行還沒被跑過。" : "勾選的測試沒有碰到這條路線。"}要抓到它，需要：${m.need}。`) +
+    `</p><p class="src" style="margin-top:4px">− ${mark(cut(old), whole ? "" : cut(m.a), "del")}</p><p class="src">＋ ${whole ? "<ins>這一行整個刪掉</ins>" : mark(cut(neu), cut(m.b), "ins")}</p>`;
+  // 看程式
+  $("#cd").innerHTML = SRC.map((l, i) => {
+    const ms = MUTS.filter(x => x.ln === i), cls = !l[2] ? "na" : c.n[i] ? "" : "no";
+    return `<div class="cl ${cls}"><span class="n">${!l[2] ? "" : c.n[i] ? c.n[i] + " 次" : "沒跑到"}</span><code style="padding-left:${l[0].search(/\S/) + 2}ch">${esc(l[0].trim())}</code></div>` + (l[1] ? `<div class="zh"><span>${l[1]}</span>${ms.map(x => { const st = state(x, s.k[x.id - 1]); return `<button type="button" data-goto="${x.id}" class="${{ ok: "k", warn: "l" }[st[1]] || ""}" aria-label="M${x.id} ${st[0]}">M${x.id}</button>`; }).join("")}</div>` : "");
+  }).join("");
+  $$("#tl input").forEach(e => { e.checked = on(+e.dataset.t); });
+  $("#dock b").textContent = `覆蓋率 ${p0(c.rate)}　變異分數 ${p0(s.rate)}`;
+  $("#dock span:last-child").textContent = `勾了 ${sel.length} 個測試，抓到 ${s.got}，漏掉 ${s.all - s.got}`;
+  upd(s);
+  return s;
+}
+let lastS = null;
+const upd = (f => s => { lastS = s; f(); })(tries($("#tries"), [
+  { t: "一開始只勾了測試 1 和 8，每一行都跑過。點一個「漏掉」的變異體，看它改了哪裡、為什麼沒被發現。", done: () => touched && !lastS.k[cur - 1].length && !MUTS[cur - 1].eq },
+  { t: "再多勾一個測試，讓 M1 被抓到。覆蓋率有變嗎？", done: () => lastS.k[0].length > 0 },
+  { t: "用最少的測試，把變異分數拿到 100％。提示：不到 10 個。", done: () => lastS.rate === 1 && sel.length === 9 }
+]));
+$("#mx").addEventListener("click", e => { const b = e.target.closest("[data-m]"); if (!b) return; cur = +b.dataset.m; touched = true; render(); $(`[data-m="${cur}"]`).focus({ preventScroll: true }); if (innerWidth <= 760) $("#info").scrollIntoView({ block: "nearest" }); });
+$("#tl").addEventListener("change", e => { const k = +e.target.dataset.t; sel = e.target.checked ? [...sel, k].sort((a, b) => a - b) : sel.filter(x => x !== k); render(); say($("#dock b").textContent); });
+$(".pre").addEventListener("click", e => { const b = e.target.closest("[data-pre]"); if (!b) return; sel = b.dataset.pre === "all" ? TESTS.map((t, i) => i + 1) : b.dataset.pre ? b.dataset.pre.split(",").map(Number) : []; render(); say($("#dock b").textContent); });
+$("#dock").addEventListener("click", () => $(".pair").scrollIntoView({ block: "start" }));
+new IntersectionObserver(es => { $("#dock").hidden = es[0].isIntersecting; }, { threshold: .4 }).observe($(".pair"));
+const tb = tabs($(".tabs"));
+$("#cd").addEventListener("click", e => { const b = e.target.closest("[data-goto]"); if (!b) return; cur = +b.dataset.goto; touched = true; render(); tb.go("tMx"); $(`[data-m="${cur}"]`).focus({ preventScroll: true }); if (innerWidth <= 760) $("#info").scrollIntoView({ block: "center" }); });
+render();
+
+/* ---------- 3. 自我測試：want 由 Python 另寫一份規則與變異體、逐一執行得出 ---------- */
+window.__selftest = () => {
+  const all = TESTS.map((t, i) => i + 1), K = kills(all), s2 = score([1, 8]);
+  return [
+    check("正確版本 12 個測試全過", coverage(all).green, true),
+    check("每個變異體都真的改到程式", MUTS.every(m => mutate(m).join() !== mutate(null).join()), true),
+    check("完整矩陣", K, [[3], [4], [2, 4], [6], [5], [7], [9], [9], [8, 9, 10, 11, 12], [10], [11], [], [8, 12]]),
+    check("只勾 1、8 的覆蓋率", coverage([1, 8]).rate, 1),
+    check("只勾 1、8 的變異分數 2/12", s2.rate, .1666666667, 1e-9),
+    check("只勾 1 的覆蓋率 5/9", coverage([1]).rate, .5555555556, 1e-9),
+    check("9 個就滿分", score([3, 4, 5, 6, 7, 8, 9, 10, 11]).rate, 1),
+    check("少掉測試 3 就漏 1 個", score([4, 5, 6, 7, 8, 9, 10, 11]).got, 11),
+    check("不勾任何測試", [score([]).rate, coverage([]).rate], [0, 0])
+  ];
+};
+</script>
+</body>
+</html>

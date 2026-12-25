@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>現場回報站</title>
+<style>
+  :root { --ink:#14261f; --soft:#46594f; --paper:#eef2ea; --card:#ffffff; --line:#cbd6cc; --green:#1f5a47; --orange:#b5470b; --red:#a3211b; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:17px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif; }
+  header { background:var(--green); color:#fff; padding:16px 24px; border-bottom:6px solid var(--orange); }
+  header > div { max-width:1080px; margin:0 auto; display:flex; gap:12px 28px; align-items:end; flex-wrap:wrap; }
+  h1 { font-size:28px; margin:0; letter-spacing:.04em; flex:1 1 220px; }
+  header label { font-size:15px; }
+  header input, header select { display:block; min-width:150px; }
+  main { max-width:1080px; margin:0 auto; padding:24px; display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:28px; align-items:start; }
+  main.wide { grid-template-columns:minmax(0,1fr); }
+  h2 { font-size:20px; margin:0 0 12px; }
+  input, select, button { font:inherit; min-height:46px; border-radius:6px; }
+  input, select { color:var(--ink); background:#fff; border:1px solid #7f9187; padding:6px 12px; }
+  #form { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; }
+  #form label { display:block; font-weight:700; font-size:15px; margin-top:14px; }
+  #form label:first-child { margin-top:0; }
+  #form input, #form select { width:100%; font-weight:400; font-size:17px; }
+  [aria-invalid=true] { border:2px solid var(--red) !important; background:#fff6f5 !important; }
+  button { padding:0 18px; font-weight:700; cursor:pointer; background:#fff; color:var(--green); border:1px solid var(--green); }
+  button:hover { background:#e4ede5; }
+  button.main { background:var(--orange); border-color:var(--orange); color:#fff; }
+  button.main:hover { background:#963a08; }
+  button:disabled { opacity:.55; cursor:wait; }
+  #form button { width:100%; margin-top:20px; }
+  :focus-visible { outline:3px solid #2b7fff; outline-offset:2px; }
+  .bar { display:flex; gap:10px 14px; align-items:center; flex-wrap:wrap; margin-bottom:14px; }
+  .bar h2 { margin:0; flex:1 1 auto; }
+  .state { border:2px dashed #7f9187; border-radius:10px; padding:28px 18px; text-align:center; color:var(--soft); background:transparent; }
+  .state p { margin:0; }
+  .state button { margin-top:12px; }
+  .state.bad, .problem { border:2px solid var(--red); color:var(--red); background:#fff6f5; border-radius:10px; }
+  .problem { padding:8px 14px; margin:14px 0 0; }
+  .danger { border:2px solid var(--orange); border-radius:10px; background:#fff8f3; padding:12px 18px; margin-bottom:14px; }
+  .danger h3 { margin:0 0 4px; font-size:17px; color:var(--orange); }
+  .danger p { margin:0; font-size:15px; overflow-wrap:anywhere; }
+  .good { color:var(--green); font-weight:700; margin:10px 0 0; }
+  ul { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
+  li { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 18px; }
+  li h3 { margin:0; font-size:18px; overflow-wrap:anywhere; }
+  li p { margin:2px 0 0; font-size:15px; color:var(--soft); overflow-wrap:anywhere; }
+  li .now { color:var(--ink); font-weight:700; }
+  li img { display:block; max-width:100%; max-height:260px; border-radius:6px; margin-top:4px; }
+  .late { color:#fff; background:var(--red); border-radius:4px; padding:1px 8px; margin-left:8px; font-size:15px; }
+  .acts { display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; }
+  .acts form { display:flex; flex-wrap:wrap; gap:8px; flex:1 1 300px; }
+  .acts input { flex:1 1 170px; min-width:0; }
+  details { font-size:15px; margin-top:16px; }
+  summary { min-height:44px; display:flex; align-items:center; cursor:pointer; font-weight:700; color:var(--green); }
+  details p { margin:0 0 6px; }
+  @media (max-width:760px) { main { grid-template-columns:minmax(0,1fr); padding:16px; } header { padding:14px 16px; } header label { flex:1 1 130px; } header input, header select { width:100%; min-width:0; } }
+</style>
+</head>
+<body>
+<header><div>
+  <h1>現場回報站</h1>
+  <label>我現在是<select id="role">
+    <option value="reporter">回報人</option><option value="dispatcher">分派人</option><option value="worker">處理人</option>
+  </select></label>
+  <label id="userBox">暱稱<input id="user" maxlength="20" autocomplete="off"></label>
+</div></header>
+<main id="main">
+  <section id="formBox">
+    <h2>我要回報</h2>
+    <form id="form" novalidate>
+      <label>發生什麼事<input id="title" placeholder="例如：三樓走廊的燈不亮"></label>
+      <label>在哪裡<input id="place" placeholder="例如：A 棟 3 樓電梯口"></label>
+      <label>哪一類<select id="category"></select></label>
+      <label>有多急<select id="severity"></select></label>
+      <p id="formProblem" class="problem" role="alert" hidden></p>
+      <button class="main" id="send">送出回報</button>
+      <p id="formGood" class="good" role="status"></p>
+    </form>
+    <!-- 個資告知：文字和 docs/privacy_notice.md 一致，換成自己的單位再用 -->
+    <details id="privacy"><summary>送出前，我們要告訴你的六件事</summary>
+      <p>1. 誰在收集：練習用的回報站（請換成你的單位名稱）。</p>
+      <p>2. 為什麼收集：處理設施問題，並讓你看到進度。</p>
+      <p>3. 收集什麼：你的暱稱，以及你寫的內容。請不要填電話、地址或別人的名字。</p>
+      <p>4. 怎麼使用：結案後保留 180 天；只在本單位的電腦上使用；只有分派人和處理人看得到；用來分派和處理問題。</p>
+      <p>5. 你可以做什麼：向管理員查詢、閱覽、要複本、補充或更正，也可以要求停止使用或刪除。</p>
+      <p>6. 不想提供會怎樣：可以用代號；不留代號，你就無法在這裡查進度。</p>
+    </details>
+  </section>
+  <section>
+    <div class="bar">
+      <h2>回報清單</h2>
+      <select id="filter" aria-label="只看某個狀態"><option value="">全部狀態</option></select>
+      <button id="reload">重新整理清單</button>
+    </div>
+    <!-- 安全底線：有立即危險、還沒結案的，不管怎麼篩選都看得到 -->
+    <div id="danger" class="danger" hidden><h3 id="dangerTitle"></h3><div id="dangerList"></div></div>
+    <div id="state" class="state" role="status"><p id="stateText"></p><button id="retry" hidden>再試一次</button></div>
+    <p id="moveProblem" class="problem" role="alert" hidden></p>
+    <ul id="list"></ul>
+  </section>
+</main>
+
+<script>
+  // 代碼只有電腦看得懂，這裡負責翻成中文。能不能做某件事，由伺服器決定，不寫在這裡
+  const CATEGORIES = { light: "照明", leak: "漏水", device: "設備", environment: "環境", other: "其他" };
+  const LEVELS = { 1: "可以等", 2: "當天要處理", 3: "有立即危險" };
+  const STATUSES = { new: "新回報", assigned: "已分派", doing: "處理中", done: "已結案", rejected: "不受理" };
+  const ACTIONS = { "new>assigned": "分派", "new>rejected": "不受理", "assigned>doing": "開始處理", "assigned>new": "退回",
+                    "doing>done": "結案", "doing>assigned": "換人", "done>doing": "重開" };
+  const $ = id => document.getElementById(id);
+
+  // 產生一個標籤，並用純文字放內容。使用者輸入的東西不會被當成網頁或程式
+  function el(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+  const options = (select, items) => select.append(...Object.entries(items).map(([value, text]) => new Option(text, value)));
+
+  // 所有請求都走這裡。失敗時丟出錯誤，附上給人看的原因和欄位
+  async function api(path, body) {
+    const headers = { "X-Role": $("role").value, "X-User": encodeURIComponent($("user").value.trim()) };
+    let answer, data;
+    try {
+      answer = await fetch(path, { method: body ? "POST" : "GET", headers, body: body && JSON.stringify(body) });
+      data = await answer.json();
+    } catch {
+      throw { message: "連不到伺服器。請確認它還開著，再試一次。", fields: [] };
+    }
+    if (!answer.ok) throw { message: data.error, fields: data.fields };
+    return data;
+  }
+
+  // 清單的四種樣子：loading 載入中、empty 沒有資料、error 出錯、ready 有資料
+  function setState(kind, text = "") {
+    $("state").hidden = kind === "ready";
+    $("state").className = kind === "error" ? "state bad" : "state";
+    $("stateText").textContent = text;
+    $("retry").hidden = kind !== "error";
+    if (kind !== "ready") $("list").replaceChildren();
+  }
+
+  let turn = 0;                                   // 連按兩次時，只採用最後一次的結果
+  async function load() {
+    const mine = ++turn, role = $("role").value;
+    $("moveProblem").hidden = true;
+    $("formBox").hidden = $("userBox").hidden = role !== "reporter";
+    $("main").classList.toggle("wide", role !== "reporter");
+    warn([]);
+    if (role === "reporter" && !$("user").value.trim()) return setState("empty", "先在上面填暱稱，就能看到你自己的回報。");
+    setState("loading", "載入中，請稍等……");
+    try {
+      const all = await api("/api/reports");
+      if (mine !== turn) return;
+      warn(all.filter(r => r.severity === 3 && r.status !== "done" && r.status !== "rejected"));
+      const reports = all.filter(r => !$("filter").value || r.status === $("filter").value);
+      if (!reports.length) return setState("empty", $("filter").value ? "沒有這個狀態的回報。" : role === "reporter" ? "你還沒有回報。看到問題，就寫下第一筆。" : "目前沒有任何回報。");
+      setState("ready");
+      $("list").replaceChildren(...reports.map(card));
+    } catch (problem) {
+      if (mine === turn) setState("error", problem.message);
+    }
+  }
+
+  function warn(urgent) {
+    $("danger").hidden = !urgent.length;
+    $("dangerTitle").textContent = "有立即危險，還沒結案：" + urgent.length + " 筆";
+    $("dangerList").replaceChildren(...urgent.map(r => el("p", r.id + "　" + r.title + "｜" + r.place + "｜" + STATUSES[r.status])));
+  }
+
+  function card(r) {
+    const li = el("li"), now = el("p", STATUSES[r.status], "now");
+    if (r.overdue) now.append(el("span", "逾時", "late"));
+    li.append(el("h3", r.id + "　" + r.title), now,
+      el("p", "位置：" + r.place + "｜" + CATEGORIES[r.category] + "｜" + LEVELS[r.severity]),
+      el("p", "回報人：" + r.reporter + "｜處理人：" + (r.assignee || "還沒有")),
+      ...r.evidence.map(proof),
+      el("p", "更新：" + new Date(r.updated_at).toLocaleString("zh-TW", { hour12: false })));
+    const acts = el("div", "", "acts");
+    acts.append(...r.next.map(to => action(r, to)));
+    if (r.next.length) li.append(acts);
+    return li;
+  }
+
+  // 證據是文字就直接寫出來；是照片內容才顯示成圖
+  function proof(e) {
+    const line = el("p", "證據：");
+    if (e.type === "photo" && /^data:image\/(png|jpeg|webp);base64,/.test(e.value)) {
+      const image = el("img"); image.src = e.value; image.alt = "證據照片"; line.append(image);
+    } else line.append(e.value);
+    return line;
+  }
+
+  // 分派、換人要填處理人；結案要填證據；其他的按一下就好
+  function action(r, to) {
+    const ask = { assigned: "處理人，例如：水電維修", done: "證據，例如：已更換燈管並試亮" }[to];
+    const button = el("button", ACTIONS[r.status + ">" + to]), form = el("form"), input = el("input");
+    if (ask) { input.placeholder = ask; input.setAttribute("aria-label", r.id + " " + ask); form.append(input); form.append(button); }
+    const go = async event => {
+      event.preventDefault();
+      button.disabled = true;
+      const body = { to }, text = input.value.trim();
+      if (to === "assigned" && text) body.assignee = text;
+      if (to === "done" && text) body.evidence = { type: "note", value: text };
+      try { await api("/api/reports/" + r.id + "/move", body); await load(); }
+      catch (problem) {
+        $("moveProblem").textContent = r.id + "：" + problem.message;
+        $("moveProblem").hidden = false;
+        button.disabled = false;
+        if (ask) { input.setAttribute("aria-invalid", "true"); input.focus(); }
+      }
+    };
+    if (ask) form.addEventListener("submit", go); else button.addEventListener("click", go);
+    return ask ? form : button;
+  }
+
+  $("form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const fields = ["title", "place", "category", "severity"];
+    [...fields, "user"].forEach(id => $(id).removeAttribute("aria-invalid"));
+    $("formProblem").hidden = true; $("formGood").textContent = "";
+    $("send").disabled = true; $("send").textContent = "送出中……";
+    try {
+      const body = Object.fromEntries(fields.map(id => [id, $(id).value]));
+      const saved = await api("/api/reports", { ...body, severity: Number(body.severity) });
+      $("form").reset();
+      $("filter").value = "";
+      $("formGood").textContent = "收到了，編號是 " + saved.id;
+      await load();
+    } catch (problem) {                           // 出錯時不清空表單，讓人改完再送
+      const wrong = problem.fields.map(f => f === "reporter" ? "user" : f).filter($);
+      wrong.forEach(id => $(id).setAttribute("aria-invalid", "true"));
+      $("formProblem").textContent = problem.message;
+      $("formProblem").hidden = false;
+      if (wrong[0]) $(wrong[0]).focus();
+    }
+    $("send").disabled = false; $("send").textContent = "送出回報";
+  });
+
+  options($("category"), CATEGORIES); options($("severity"), LEVELS); options($("filter"), STATUSES);
+  // 只記住「我是誰」，方便下次打開。回報本身都在伺服器，不放在瀏覽器
+  for (const id of ["role", "user"]) {
+    $(id).value = localStorage.getItem("report-station:" + id) || $(id).value;
+    $(id).addEventListener("change", () => { localStorage.setItem("report-station:" + id, $(id).value); $("formGood").textContent = ""; load(); });
+  }
+  $("filter").addEventListener("change", load);
+  $("reload").addEventListener("click", load);
+  $("retry").addEventListener("click", load);
+  load();
+</script>
+</body>
+</html>

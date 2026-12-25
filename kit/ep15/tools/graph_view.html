@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>圖譜檢視器</title>
+<!-- 離線單檔：檔案只在你的瀏覽器裡讀取，不會上傳。內建一份第 15 集的 graph.json。 -->
+<style>
+  :root { --ink:#14261f; --soft:#52655b; --paper:#eef2ea; --card:#fff; --line:#cbd6cc; --green:#1f5a47; --orange:#b5470b; --red:#a3230f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:17px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif; }
+  main { max-width:1080px; margin:0 auto; padding:24px 20px 48px; }
+  h1 { font-size:26px; margin:0; } h2 { font-size:20px; margin:24px 0 8px; } p { margin:6px 0; }
+  .row { display:flex; gap:8px 20px; flex-wrap:wrap; align-items:end; margin:12px 0; }
+  .row label { display:grid; gap:2px; font-weight:700; font-size:15px; }
+  select, input { font:inherit; min-height:46px; }
+  select, input[type=date] { padding:0 10px; border:1px solid #7f9187; border-radius:6px; background:var(--card); color:var(--ink); }
+  .grow { flex:1 1 260px; } input[type=range] { width:100%; accent-color:var(--orange); }
+  #fig { display:block; width:100%; background:var(--card); border:1px solid var(--line); border-radius:10px; }
+  #fig text { font-size:15px; fill:var(--ink); } #fig .head { fill:var(--soft); }
+  #fig rect { fill:#e6efe6; stroke:var(--green); } #fig .on rect { fill:var(--green); } #fig .on text { fill:#fff; }
+  #fig g.node { cursor:pointer; } #fig g.node:focus-visible rect { stroke:#2b7fff; stroke-width:4; } #fig g.node:focus { outline:none; }
+  #fig path { fill:none; stroke:var(--orange); stroke-width:2.5; } #fig path.off { stroke:#8a998f; stroke-width:1.5; stroke-dasharray:3 6; }
+  :focus-visible { outline:3px solid #2b7fff; outline-offset:2px; }
+  ul { list-style:none; margin:0; padding:0; } li { padding:8px 0; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+  li b { color:var(--orange); } li.off, .soft { color:var(--soft); } .soft { font-size:15px; } .err { color:var(--red); font-weight:700; }
+</style>
+</head>
+<body>
+<main>
+  <h1>圖譜檢視器</h1>
+  <p>選一個節點，再拉動日期，看那一天哪些關係成立。點圖上的方塊可以走到下一個節點。</p>
+  <div class="row">
+    <label>看哪個節點<select id="node"></select></label>
+    <label>日期<input type="date" id="day"></label>
+    <label class="grow">拉動日期<input type="range" id="slide" step="1"></label>
+  </div>
+  <svg id="fig" role="img"></svg>
+  <p class="soft">實線：那一天成立。虛線：已經結束，或還沒開始。</p>
+  <h2 id="count" aria-live="polite"></h2>
+  <ul id="list"></ul>
+  <h2>換成我自己的圖</h2>
+  <div class="row"><label>選擇 graph.json<input type="file" id="file" accept=".json"></label></div>
+  <p id="msg"></p>
+</main>
+<script id="data" type="application/json">
+{
+  "nodes": [
+    {"id": "水電維修", "type": "worker"},
+    {"id": "電梯廠商", "type": "worker"},
+    {"id": "資訊組", "type": "worker"},
+    {"id": "環境清潔", "type": "worker"},
+    {"id": "園藝組", "type": "worker"},
+    {"id": "總務組", "type": "worker"},
+    {"id": "老張電機", "type": "worker"},
+    {"id": "北棟電梯", "type": "device"},
+    {"id": "南棟電梯", "type": "device"},
+    {"id": "二樓飲水機", "type": "device"},
+    {"id": "三樓飲水機", "type": "device"},
+    {"id": "大門刷卡機", "type": "device", "aliases": ["刷卡機"]},
+    {"id": "圖書室冷氣", "type": "device"},
+    {"id": "圖書室無線網路", "type": "device", "aliases": ["圖書室網路"]},
+    {"id": "投影機一號", "type": "device", "aliases": ["一號投影機"]},
+    {"id": "公布欄", "type": "device"},
+    {"id": "三樓走廊燈", "type": "device"},
+    {"id": "機車區水管", "type": "device"},
+    {"id": "北棟", "type": "place"},
+    {"id": "南棟", "type": "place"},
+    {"id": "二樓茶水間", "type": "place"},
+    {"id": "三樓茶水間", "type": "place"},
+    {"id": "一樓大門", "type": "place"},
+    {"id": "圖書室", "type": "place"},
+    {"id": "一樓大廳", "type": "place"},
+    {"id": "三樓東側走廊", "type": "place"},
+    {"id": "地下一樓機車區", "type": "place"},
+    {"id": "301 教室", "type": "place"},
+    {"id": "302 教室", "type": "place"},
+    {"id": "H-001", "type": "report", "title": "一樓大廳的燈不亮"},
+    {"id": "H-002", "type": "report", "title": "廁所水龍頭漏水"},
+    {"id": "H-003", "type": "report", "title": "教室門鎖打不開"},
+    {"id": "H-004", "type": "report", "title": "二樓走廊燈一直閃"},
+    {"id": "H-005", "type": "report", "title": "投影機沒有畫面"},
+    {"id": "H-006", "type": "report", "title": "電梯門關不起來"},
+    {"id": "H-007", "type": "report", "title": "會議室天花板滴水"},
+    {"id": "H-008", "type": "report", "title": "教室椅子壞掉兩張"},
+    {"id": "H-009", "type": "report", "title": "停車場的燈全部不亮"},
+    {"id": "H-010", "type": "report", "title": "後門積水很深"},
+    {"id": "H-011", "type": "report", "title": "飲水機不出冰水"},
+    {"id": "H-012", "type": "report", "title": "電梯上樓有異音"},
+    {"id": "H-013", "type": "report", "title": "樹枝斷掉擋住步道"},
+    {"id": "H-014", "type": "report", "title": "飲水機底下漏水"},
+    {"id": "H-015", "type": "report", "title": "垃圾滿出來沒人收"},
+    {"id": "H-016", "type": "report", "title": "圖書室冷氣不冷"},
+    {"id": "H-017", "type": "report", "title": "牆上插座沒有電"},
+    {"id": "H-018", "type": "report", "title": "草皮枯掉一大塊"},
+    {"id": "H-019", "type": "report", "title": "無線網路連不上"},
+    {"id": "H-020", "type": "report", "title": "樓梯間有異味"},
+    {"id": "H-021", "type": "report", "title": "電梯按鈕不亮"},
+    {"id": "H-022", "type": "report", "title": "門口刷卡機沒反應"},
+    {"id": "H-023", "type": "report", "title": "電梯停在三樓不動"},
+    {"id": "H-024", "type": "report", "title": "公布欄玻璃裂開"},
+    {"id": "R-0001", "type": "report", "title": "三樓走廊燈一直閃"},
+    {"id": "小安", "type": "reporter"},
+    {"id": "R-0002", "type": "report", "title": "地下室天花板滴水"},
+    {"id": "阿哲", "type": "reporter"},
+    {"id": "R-0003", "type": "report", "title": "飲水機不出熱水"},
+    {"id": "小魚", "type": "reporter"}
+  ],
+  "edges": [
+    {"s": "北棟電梯", "p": "in", "o": "北棟", "valid_from": "2025-01-01", "valid_to": null},
+    {"s": "南棟電梯", "p": "in", "o": "南棟", "valid_from": "2025-01-01", "valid_to": null},
+    {"s": "二樓飲水機", "p": "in", "o": "二樓茶水間", "valid_from": "2025-01-01", "valid_to": null},
+    {"s": "三樓飲水機", "p": "in", "o": "三樓茶水間", "valid_from": "2025-01-01", "valid_to": null},
+    {"s": "大門刷卡機", "p": "in", "o": "一樓大門", "valid_from": "2025-01-01", "valid_to": null},
+    {"s": "圖書室冷氣", "p": "in", "o": "圖書室", "valid_from": "2025-01-01", "valid_to": null},
+    {"s": "圖書室無線網路", "p": "in", "o": "圖書室", "valid_from": "2025-01-01", "valid_to": null},
+    {"s": "公布欄", "p": "in", "o": "一樓大廳", "valid_from": "2025-01-01", "valid_to": null},
+    {"s": "三樓走廊燈", "p": "in", "o": "三樓東側走廊", "valid_from": "2025-01-01", "valid_to": null},
+    {"s": "機車區水管", "p": "in", "o": "地下一樓機車區", "valid_from": "2025-01-01", "valid_to": null},
+    {"s": "投影機一號", "p": "in", "o": "301 教室", "valid_from": "2025-01-01", "valid_to": "2026-11-01"},
+    {"s": "投影機一號", "p": "in", "o": "302 教室", "valid_from": "2026-11-01", "valid_to": null},
+    {"s": "北棟電梯", "p": "maintained_by", "o": "老張電機", "valid_from": "2025-01-01", "valid_to": "2026-10-01"},
+    {"s": "北棟電梯", "p": "maintained_by", "o": "電梯廠商", "valid_from": "2026-10-01", "valid_to": null},
+    {"s": "南棟電梯", "p": "maintained_by", "o": "老張電機", "valid_from": "2025-01-01", "valid_to": "2026-10-01"},
+    {"s": "南棟電梯", "p": "maintained_by", "o": "電梯廠商", "valid_from": "2026-10-01", "valid_to": null},
+    {"s": "大門刷卡機", "p": "maintained_by", "o": "總務組", "valid_from": "2025-01-01", "valid_to": "2026-08-01"},
+    {"s": "大門刷卡機", "p": "maintained_by", "o": "資訊組", "valid_from": "2026-08-01", "valid_to": null},
+    {"s": "二樓飲水機", "p": "maintained_by", "o": "水電維修", "valid_from": "2025-01-01", "valid_to": null},
+    {"s": "三樓飲水機", "p": "maintained_by", "o": "水電維修", "valid_from": "2025-01-01", "valid_to": null},
+    {"s": "圖書室冷氣", "p": "maintained_by", "o": "水電維修", "valid_from": "2025-01-01", "valid_to": null},
+    {"s": "圖書室無線網路", "p": "maintained_by", "o": "資訊組", "valid_from": "2025-01-01", "valid_to": null},
+    {"s": "投影機一號", "p": "maintained_by", "o": "資訊組", "valid_from": "2025-01-01", "valid_to": null},
+    {"s": "公布欄", "p": "maintained_by", "o": "總務組", "valid_from": "2025-01-01", "valid_to": null},
+    {"s": "三樓走廊燈", "p": "maintained_by", "o": "水電維修", "valid_from": "2025-01-01", "valid_to": null},
+    {"s": "機車區水管", "p": "maintained_by", "o": "水電維修", "valid_from": "2025-01-01", "valid_to": null},
+    {"s": "H-001", "p": "handled_by", "o": "水電維修", "valid_from": "2026-03-04", "valid_to": null},
+    {"s": "H-002", "p": "handled_by", "o": "水電維修", "valid_from": "2026-03-20", "valid_to": null},
+    {"s": "H-003", "p": "handled_by", "o": "總務組", "valid_from": "2026-03-27", "valid_to": null},
+    {"s": "H-004", "p": "handled_by", "o": "水電維修", "valid_from": "2026-04-11", "valid_to": null},
+    {"s": "H-005", "p": "about", "o": "投影機一號", "valid_from": "2026-04-28", "valid_to": null},
+    {"s": "H-005", "p": "handled_by", "o": "資訊組", "valid_from": "2026-04-28", "valid_to": null},
+    {"s": "H-006", "p": "about", "o": "北棟電梯", "valid_from": "2026-05-06", "valid_to": null},
+    {"s": "H-006", "p": "handled_by", "o": "老張電機", "valid_from": "2026-05-06", "valid_to": null},
+    {"s": "H-007", "p": "handled_by", "o": "水電維修", "valid_from": "2026-05-18", "valid_to": null},
+    {"s": "H-008", "p": "handled_by", "o": "總務組", "valid_from": "2026-05-25", "valid_to": null},
+    {"s": "H-009", "p": "handled_by", "o": "水電維修", "valid_from": "2026-06-02", "valid_to": null},
+    {"s": "H-010", "p": "handled_by", "o": "環境清潔", "valid_from": "2026-06-13", "valid_to": null},
+    {"s": "H-011", "p": "about", "o": "三樓飲水機", "valid_from": "2026-07-15", "valid_to": null},
+    {"s": "H-011", "p": "handled_by", "o": "水電維修", "valid_from": "2026-07-15", "valid_to": null},
+    {"s": "H-012", "p": "about", "o": "南棟電梯", "valid_from": "2026-07-22", "valid_to": null},
+    {"s": "H-012", "p": "handled_by", "o": "老張電機", "valid_from": "2026-07-22", "valid_to": null},
+    {"s": "H-013", "p": "handled_by", "o": "園藝組", "valid_from": "2026-07-30", "valid_to": null},
+    {"s": "H-014", "p": "about", "o": "二樓飲水機", "valid_from": "2026-08-07", "valid_to": null},
+    {"s": "H-014", "p": "handled_by", "o": "水電維修", "valid_from": "2026-08-07", "valid_to": null},
+    {"s": "H-015", "p": "handled_by", "o": "環境清潔", "valid_from": "2026-08-19", "valid_to": null},
+    {"s": "H-016", "p": "about", "o": "圖書室冷氣", "valid_from": "2026-08-26", "valid_to": null},
+    {"s": "H-016", "p": "handled_by", "o": "水電維修", "valid_from": "2026-08-26", "valid_to": null},
+    {"s": "H-017", "p": "handled_by", "o": "水電維修", "valid_from": "2026-09-09", "valid_to": null},
+    {"s": "H-018", "p": "handled_by", "o": "園藝組", "valid_from": "2026-09-12", "valid_to": null},
+    {"s": "H-019", "p": "about", "o": "圖書室無線網路", "valid_from": "2026-09-30", "valid_to": null},
+    {"s": "H-019", "p": "handled_by", "o": "資訊組", "valid_from": "2026-09-30", "valid_to": null},
+    {"s": "H-020", "p": "handled_by", "o": "環境清潔", "valid_from": "2026-10-05", "valid_to": null},
+    {"s": "H-021", "p": "about", "o": "北棟電梯", "valid_from": "2026-10-14", "valid_to": null},
+    {"s": "H-021", "p": "handled_by", "o": "電梯廠商", "valid_from": "2026-10-14", "valid_to": null},
+    {"s": "H-022", "p": "about", "o": "大門刷卡機", "valid_from": "2026-10-21", "valid_to": null},
+    {"s": "H-022", "p": "handled_by", "o": "資訊組", "valid_from": "2026-10-21", "valid_to": null},
+    {"s": "H-023", "p": "about", "o": "南棟電梯", "valid_from": "2026-11-03", "valid_to": null},
+    {"s": "H-023", "p": "handled_by", "o": "電梯廠商", "valid_from": "2026-11-03", "valid_to": null},
+    {"s": "H-024", "p": "about", "o": "公布欄", "valid_from": "2026-11-16", "valid_to": null},
+    {"s": "H-024", "p": "handled_by", "o": "總務組", "valid_from": "2026-11-16", "valid_to": null},
+    {"s": "R-0001", "p": "in", "o": "三樓東側走廊", "valid_from": "2026-12-21", "valid_to": null},
+    {"s": "R-0001", "p": "reported_by", "o": "小安", "valid_from": "2026-12-21", "valid_to": null},
+    {"s": "R-0001", "p": "about", "o": "三樓走廊燈", "valid_from": "2026-12-21", "valid_to": null},
+    {"s": "R-0002", "p": "in", "o": "地下一樓機車區", "valid_from": "2026-12-22", "valid_to": null},
+    {"s": "R-0002", "p": "reported_by", "o": "阿哲", "valid_from": "2026-12-22", "valid_to": null},
+    {"s": "R-0002", "p": "assigned_to", "o": "水電維修", "valid_from": "2026-12-22", "valid_to": null},
+    {"s": "R-0002", "p": "about", "o": "機車區水管", "valid_from": "2026-12-22", "valid_to": null},
+    {"s": "R-0003", "p": "in", "o": "二樓茶水間", "valid_from": "2026-12-23", "valid_to": null},
+    {"s": "R-0003", "p": "reported_by", "o": "小魚", "valid_from": "2026-12-23", "valid_to": null},
+    {"s": "R-0003", "p": "assigned_to", "o": "水電維修", "valid_from": "2026-12-23", "valid_to": null},
+    {"s": "R-0003", "p": "about", "o": "二樓飲水機", "valid_from": "2026-12-23", "valid_to": null}
+  ]
+}
+</script>
+<script>
+const NAMES = { about: "說的是", in: "位於", reported_by: "回報人是", assigned_to: "分派給", handled_by: "處理的人是", maintained_by: "負責人是" };
+const COLUMN = { report: 0, device: 1, worker: 2, reporter: 2, place: 2 }, HEADS = ["回報與舊案", "設備", "人與地點"], DAY = 86400000;
+const $ = id => document.getElementById(id), toDay = n => new Date(n * DAY).toISOString().slice(0, 10), toNum = d => Date.parse(d) / DAY;
+let graph, center = "北棟電梯", day = "2026-12-26";
+
+// 和 kg.py 的 is_valid 相同：含開始那天，不含結束那天
+const isValid = (e, at) => e.valid_from <= at && (e.valid_to === null || at < e.valid_to);
+const near = () => graph.edges.filter(e => e.s === center || e.o === center);
+
+function svg(tag, attrs, parent, text) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text) e.textContent = text;
+  parent.append(e); return e;
+}
+function draw() {
+  const edges = near(), names = [...new Set([center, ...edges.flatMap(e => [e.s, e.o])])], box = $("fig"), w = box.clientWidth || 340;
+  const cols = [[], [], []], at = {}, bw = Math.min(210, (w - 24) / 3 - 14), bh = 44;
+  names.forEach(id => cols[COLUMN[graph.nodes.find(n => n.id === id).type] ?? 2].push(id));
+  const h = 64 + Math.max(...cols.map(c => c.length)) * 62;
+  box.replaceChildren(); box.setAttribute("viewBox", `0 0 ${w} ${h}`); box.style.height = h + "px";
+  box.setAttribute("aria-label", `${center} 在 ${day} 的關係圖，內容和下面的清單相同`);
+  cols.forEach((c, i) => {
+    const x = 12 + i * ((w - 24 - bw) / 2);
+    svg("text", { x: x + bw / 2, y: 26, "text-anchor": "middle", class: "head" }, box, HEADS[i]);
+    c.forEach((id, j) => at[id] = [x, 44 + (h - 52) * (j + .5) / c.length - bh / 2]);
+  });
+  edges.forEach(e => {
+    const a = at[e.s], b = at[e.o], x1 = a[0] + bw, x2 = b[0], m = (x1 + x2) / 2, y1 = a[1] + bh / 2, y2 = b[1] + bh / 2;
+    svg("path", { d: `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`, class: isValid(e, day) ? "" : "off" }, box);
+  });
+  for (const id in at) {
+    const g = svg("g", { class: "node" + (id === center ? " on" : ""), tabindex: 0, role: "button", "aria-label": "改看 " + id }, box), fit = Math.floor((bw - 8) / 15);
+    svg("rect", { x: at[id][0], y: at[id][1], width: bw, height: bh, rx: 8 }, g);
+    svg("text", { x: at[id][0] + bw / 2, y: at[id][1] + 28, "text-anchor": "middle" }, g, [...id].length > fit && !/^[HR]-/.test(id) ? id.slice(0, fit - 1) + "…" : id);
+    const go = () => { center = id; render(); };
+    g.addEventListener("click", go);
+    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); $("node").focus(); } });
+  }
+}
+function render() {
+  $("node").value = center; $("day").value = day; $("slide").value = toNum(day);
+  const edges = near().sort((a, b) => isValid(b, day) - isValid(a, day) || (a.valid_from < b.valid_from ? -1 : 1));
+  $("count").textContent = `${day}，「${center}」有 ${edges.filter(e => isValid(e, day)).length} 條關係成立，${edges.filter(e => !isValid(e, day)).length} 條不成立`;
+  $("list").replaceChildren(...edges.map(e => {
+    const li = document.createElement("li"), on = isValid(e, day), mark = document.createElement(on ? "b" : "span");
+    mark.textContent = on ? "成立　" : "不成立　"; li.className = on ? "" : "off";
+    const title = graph.nodes.find(n => n.id === e.s).title;
+    li.append(mark, `${e.s}${title ? `（${title}）` : ""} ${NAMES[e.p] || e.p} ${e.o}　${e.valid_from} 到 ${e.valid_to || "現在"}`); return li;
+  }));
+  draw();
+}
+function use(data) {
+  const ids = new Set((data.nodes || []).map(n => n.id)), bad = (data.edges || []).find(e => !ids.has(e.s) || !ids.has(e.o));
+  if (!ids.size || !data.edges) throw new Error("檔案裡要有 nodes 和 edges");
+  if (bad) throw new Error(`「${bad.s}」到「${bad.o}」這條邊，有一端不在 nodes 裡`);
+  graph = data; if (!ids.has(center)) center = data.nodes[0].id;
+  $("node").replaceChildren(...data.nodes.map(n => new Option(n.title ? `${n.id} ${n.title}` : n.id, n.id)));
+  const days = data.edges.flatMap(e => [e.valid_from, e.valid_to]).filter(Boolean).concat(day).sort();
+  $("slide").min = toNum(days[0]) - 1; $("slide").max = toNum(days.at(-1)) + 30; render();
+}
+$("node").addEventListener("change", e => { center = e.target.value; render(); });
+$("day").addEventListener("change", e => { if (e.target.value) { day = e.target.value; render(); } });
+$("slide").addEventListener("input", e => { day = toDay(+e.target.value); render(); });
+$("file").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { use(JSON.parse(await f.text())); $("msg").className = ""; $("msg").textContent = `已換成 ${f.name}：${graph.nodes.length} 個節點、${graph.edges.length} 條邊`; }
+  catch (err) { $("msg").className = "err"; $("msg").textContent = "讀不懂這個檔案：" + err.message; }
+});
+use(JSON.parse($("data").textContent));
+new ResizeObserver(draw).observe(document.querySelector("main"));
+</script>
+</body>
+</html>

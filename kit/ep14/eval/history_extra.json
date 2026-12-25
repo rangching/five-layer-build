@@ -1,0 +1,12 @@
+[
+  {"id": "H-025", "title": "馬桶水流個不停", "place": "二樓男廁", "category": "leak", "assignee": "水電維修", "closed_at": "2026-12-05"},
+  {"id": "H-026", "title": "馬桶堵住", "place": "一樓女廁", "category": "leak", "assignee": "水電維修", "closed_at": "2026-12-06"},
+  {"id": "H-027", "title": "Wi-Fi 一直斷線", "place": "三樓辦公室", "category": "device", "assignee": "資訊組", "closed_at": "2026-12-07"},
+  {"id": "H-028", "title": "電腦螢幕全黑", "place": "電腦教室", "category": "device", "assignee": "資訊組", "closed_at": "2026-12-08"},
+  {"id": "H-029", "title": "升降梯門打不開", "place": "南棟", "category": "device", "assignee": "電梯廠商", "closed_at": "2026-12-09"},
+  {"id": "H-030", "title": "電梯按鈕卡住", "place": "北棟電梯", "category": "device", "assignee": "電梯廠商", "closed_at": "2026-12-10"},
+  {"id": "H-031", "title": "花圃的花枯掉", "place": "校門口", "category": "environment", "assignee": "園藝組", "closed_at": "2026-12-11"},
+  {"id": "H-032", "title": "樹枝擋住路燈", "place": "停車場旁", "category": "environment", "assignee": "園藝組", "closed_at": "2026-12-12"},
+  {"id": "H-033", "title": "空調不冷", "place": "二樓辦公室", "category": "device", "assignee": "水電維修", "closed_at": "2026-12-13"},
+  {"id": "H-034", "title": "日光燈管閃爍", "place": "203 教室", "category": "light", "assignee": "水電維修", "closed_at": "2026-12-14"}
+]

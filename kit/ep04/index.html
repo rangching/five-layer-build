@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>現場回報站 v0.2</title>
+<!--
+  現場回報站 v0.2（單機版）：照 docs/spec.md 做的，可以逐條驗收 AC-01 到 AC-07。
+  AC-08（看不到別人的回報）這一版做不到，原因寫在頁面最下面。
+-->
+<style>  :root { --ink:#14261f; --soft:#52655b; --paper:#eef2ea; --card:#ffffff; --line:#cbd6cc; --green:#1f5a47; --orange:#b5470b; --red:#a3230f; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:17px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif; }
+  header { background:var(--green); color:#fff; padding:20px 24px; border-bottom:6px solid var(--orange); }
+  header div { max-width:1040px; margin:0 auto; display:flex; gap:4px 16px; align-items:baseline; flex-wrap:wrap; }
+  h1 { font-size:28px; margin:0; letter-spacing:.04em; }
+  header span { opacity:.85; font-size:15px; }
+  main { max-width:1040px; margin:0 auto; padding:24px; display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:28px; align-items:start; }
+  h2 { font-size:20px; margin:0 0 12px; }
+  form { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; }
+  label, legend { display:block; font-weight:700; font-size:15px; margin:14px 0 4px; padding:0; }
+  form > label:first-of-type, legend { margin-top:0; }
+  input[type=text], input[type=number], select { width:100%; min-height:46px; padding:8px 12px; font:inherit; color:inherit; background:#fff; border:1px solid #7f9187; border-radius:6px; }
+  fieldset { border:0; margin:14px 0 0; padding:0; }
+  .levels { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .levels label { position:relative; margin:0; font-weight:400; }
+  .levels input { position:absolute; opacity:0; }
+  .levels span { display:flex; align-items:center; justify-content:center; min-height:46px; padding:4px 6px; text-align:center; font-size:15px; line-height:1.35; border:1px solid #7f9187; border-radius:6px; cursor:pointer; }
+  .levels input:checked + span { background:var(--green); border-color:var(--green); color:#fff; font-weight:700; }
+  button { width:100%; min-height:50px; margin-top:20px; font:inherit; font-weight:700; color:#fff; background:var(--orange); border:0; border-radius:6px; cursor:pointer; }
+  button:hover { background:#963a08; }
+  input:focus-visible, select:focus-visible, button:focus-visible, .levels input:focus-visible + span { outline:3px solid #2b7fff; outline-offset:2px; }
+  .hint { font-size:14px; color:var(--soft); margin:4px 0 0; }
+  ul { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
+  li { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 18px; }
+  li h3 { margin:0; font-size:18px; overflow-wrap:anywhere; }
+  li p { margin:2px 0 0; font-size:15px; color:var(--soft); overflow-wrap:anywhere; }
+  .level { font-weight:700; color:var(--ink); }
+  .level.l3 { color:var(--orange); }
+  .top { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; justify-content:space-between; }
+  .tag { display:inline-block; padding:1px 10px; border-radius:99px; background:var(--green); color:#fff; font-size:14px; font-weight:700; white-space:nowrap; }
+  .tag.late { background:var(--red); }
+  .err { color:var(--red); font-size:15px; font-weight:700; margin:4px 0 0; }
+  .err:empty { display:none; }
+  [aria-invalid=true] { border:2px solid var(--red) !important; }
+  #alert { border:2px solid var(--red); border-radius:10px; background:#fff; padding:12px 18px; margin:0 0 14px; }
+  #alert ul { gap:0; } #alert li { border:0; padding:2px 0; background:none; }
+  #notice { background:#fff; border-left:6px solid var(--red); padding:10px 16px; margin:0 0 14px; }
+  #said { font-weight:700; color:var(--green); min-height:1.7em; margin:0; }
+  .move { background:none; border:0; border-top:1px solid var(--line); border-radius:0; padding:10px 0 0; margin-top:12px; display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; align-items:end; }
+  .move label { margin:0; font-size:14px; } .move button { margin:0; min-height:46px; background:var(--green); }
+  .move .err { grid-column:1/-1; margin:0; }
+  details { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:2px 18px; margin-top:20px; }
+  summary { min-height:46px; display:flex; align-items:center; font-weight:700; cursor:pointer; }
+  .plain { background:none; color:var(--green); border:1px solid var(--green); margin:10px 0; } .plain:hover { background:var(--paper); }
+  #empty { border:2px dashed var(--line); border-radius:10px; padding:28px 18px; text-align:center; color:var(--soft); margin:0; }
+  @media (max-width:760px) { main { grid-template-columns:1fr; padding:16px; } header { padding:16px; } }
+</style>
+</head>
+<body>
+<header><div><h1>現場回報站</h1><span>v0.2 單機版｜看到問題，就寫下來</span></div></header>
+<main>
+  <section>
+    <h2>我要回報</h2>
+    <form id="form" novalidate>
+      <label for="title">發生什麼事</label>
+      <input type="text" id="title" placeholder="例如：三樓走廊的燈不亮" aria-describedby="title-err">
+      <p class="err" id="title-err"></p>
+      <label for="place">在哪裡</label>
+      <input type="text" id="place" placeholder="例如：A 棟 3 樓電梯口" aria-describedby="place-err">
+      <p class="err" id="place-err"></p>
+      <label for="category">哪一類</label>
+      <select id="category"></select>
+      <fieldset>
+        <legend>有多急</legend>
+        <div class="levels">
+          <label><input type="radio" name="severity" value="1" checked><span>可以等</span></label>
+          <label><input type="radio" name="severity" value="2"><span>當天要處理</span></label>
+          <label><input type="radio" name="severity" value="3"><span>有立即危險</span></label>
+        </div>
+      </fieldset>
+      <label for="reporter">怎麼稱呼你</label>
+      <input type="text" id="reporter" placeholder="暱稱就好" autocomplete="off" aria-describedby="reporter-err">
+      <p class="err" id="reporter-err"></p>
+      <p class="hint">請不要填電話或地址。</p>
+      <button type="submit">送出回報</button>
+    </form>
+    <details>
+      <summary>練習工具</summary>
+      <label for="skip">假裝過了幾小時</label>
+      <input type="number" id="skip" min="0" max="999" step="1" value="0">
+      <p class="hint">只影響「逾時」的標示，不會改到資料。重新整理就回到 0。</p>
+      <button type="button" class="plain" id="export">匯出資料（reports_export.json）</button>
+      <button type="button" class="plain" id="clear">清空練習資料</button>
+    </details>
+  </section>
+  <section>
+    <p id="notice" role="alert" hidden></p>
+    <div id="alert" hidden><b>有立即危險、還沒結案</b><ul id="urgent"></ul></div>
+    <h2>回報清單（<span id="count">0</span> 筆）</h2>
+    <p id="said" role="status" aria-live="polite"></p>
+    <p id="empty">還沒有人回報。</p>
+    <ul id="list"></ul>
+    <p class="hint">這是單機版：資料只存在這台電腦的這個瀏覽器。用同一個瀏覽器的人都看得到全部回報，所以 AC-08 還沒做到。</p>
+  </section>
+</main>
+
+<script>
+  /* ---------- 規則：和 docs/spec.md 一致，要改就兩邊一起改 ---------- */
+  const CATEGORIES = { light: "照明", leak: "漏水", device: "設備", environment: "環境", other: "其他" };
+  const LEVELS = { 1: "可以等", 2: "當天要處理", 3: "有立即危險" };
+  const STATUSES = { new: "新回報", assigned: "已分派", doing: "處理中", done: "已結案", rejected: "不受理" };
+  const TRANSITIONS = { new: ["assigned", "rejected"], assigned: ["doing", "new"], doing: ["done", "assigned"], done: ["doing"], rejected: [] };
+  const SLA_HOURS = { 1: 72, 2: 24, 3: 4 };
+  const TEXT_RULES = { title: ["標題", 4, 60], place: ["位置", 2, 40], reporter: ["回報人暱稱", 1, 20] };
+  const KEY = "report-station:reports";     // 存在瀏覽器裡的名字，加前綴才不會和別的網頁撞名
+
+  // 檢查填寫的內容，回傳 { 欄位: 錯誤說明 }；空的代表通過
+  function check(input) {
+    const errors = {};
+    for (const [field, [name, low, high]] of Object.entries(TEXT_RULES)) {
+      const n = [...input[field].trim()].length;
+      if (n < low || n > high) errors[field] = `${name}要 ${low} 到 ${high} 個字，現在是 ${n} 個字`;
+    }
+    return errors;
+  }
+
+  // 改狀態：成功回傳新的一筆，失敗丟出原因。原本那筆不會被動到
+  function move(report, to, now, assignee, evidence) {
+    const next = { ...report, assignee: assignee || report.assignee, evidence: evidence ? [...report.evidence, evidence] : report.evidence };
+    if (!TRANSITIONS[report.status].includes(to)) throw new Error(`「${STATUSES[report.status]}」不能直接變成「${STATUSES[to]}」`);
+    if (["assigned", "doing", "done"].includes(to) && !next.assignee) throw new Error("還沒有處理人");
+    if (to === "done" && next.evidence.length === 0) throw new Error("還沒有證據，不能結案");
+    if (to === "new") next.assignee = null;  // 退回：清掉處理人，重新分派
+    return { ...next, status: to, updated_at: now };
+  }
+
+  // 超過時限還沒結案，就算逾時。剛好等於時限不算
+  function overdue(report, now) {
+    if (report.status === "done" || report.status === "rejected") return false;
+    return now - new Date(report.created_at) > SLA_HOURS[report.severity] * 3600 * 1000;
+  }
+
+  // 時間寫成 2026-12-26T09:00:00+08:00 的樣子
+  function iso(d) {
+    const two = n => String(Math.floor(Math.abs(n))).padStart(2, "0"), off = -d.getTimezoneOffset();
+    return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}${off < 0 ? "-" : "+"}${two(off / 60)}:${two(off % 60)}`;
+  }
+
+  /* ---------- 存檔：放在瀏覽器的 localStorage，只能存文字，所以先轉成 JSON ---------- */
+  const $ = id => document.getElementById(id);
+  function warn(text) { $("notice").textContent = text; $("notice").hidden = false; }
+  function load() {
+    let text = null;
+    try { text = localStorage.getItem(KEY); }
+    catch (e) { warn("這個瀏覽器不讓網頁存資料，重新整理後會消失。請換一個瀏覽器，或不要用無痕視窗。"); return []; }
+    try {
+      const list = text ? JSON.parse(text) : [];
+      if (!Array.isArray(list)) throw new Error("不是清單");
+      return list;
+    }
+    catch (e) { localStorage.setItem(KEY + ":broken", text); warn("存檔的內容壞了，已另外保留一份，清單先從空白開始。"); return []; }
+  }
+  function save(list) {                      // 存成功才回傳 true
+    try { localStorage.setItem(KEY, JSON.stringify(list)); return true; }
+    catch (e) { warn("沒有存成功，可能是空間滿了，或瀏覽器不允許。剛才的動作沒有生效。"); return false; }
+  }
+
+  /* ---------- 畫面 ---------- */
+  let reports = load();
+  const nowForLate = () => Date.now() + (Number($("skip").value) || 0) * 3600 * 1000;
+
+  // 產生一個標籤，並用純文字放內容（別人輸入的東西不會被當成程式執行）
+  function el(tag, text, className) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+  function field(name, control) {            // 一個小標題加一個輸入框
+    const label = el("label", name);
+    label.append(control);
+    return label;
+  }
+  function options(select, map) {
+    select.replaceChildren(...Object.entries(map).map(([value, text]) => { const o = el("option", text); o.value = value; return o; }));
+    return select;
+  }
+
+  function moveForm(r) {
+    const form = el("form", "", "move"), to = options(document.createElement("select"), STATUSES);
+    const who = document.createElement("input"), kind = options(document.createElement("select"), { note: "文字紀錄", photo: "照片檔名" }), what = document.createElement("input"), err = el("p", "", "err");
+    who.type = what.type = "text"; who.placeholder = "例如：水電維修"; what.placeholder = "例如：已換燈管"; err.setAttribute("role", "alert");
+    to.value = r.status;
+    form.append(field("要改成", to), field("處理人", who), field("證據種類", kind), field("證據內容", what), el("button", "改狀態"), err);
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      reports = load();                      // 先讀最新的，避免蓋掉另一個分頁的修改
+      const i = reports.findIndex(x => x.id === r.id), now = iso(new Date());
+      if (i < 0) { err.textContent = "找不到這一筆，可能已經在別的分頁清掉了"; return; }
+      try {
+        const changed = move(reports[i], to.value, now, who.value.trim(), what.value.trim() ? { type: kind.value, value: what.value.trim(), at: now } : null);
+        const list = reports.map((x, k) => k === i ? changed : x);
+        if (!save(list)) return;
+        reports = list; show(); $("said").textContent = `${r.id} 改成「${STATUSES[changed.status]}」了`;
+      } catch (e) { err.textContent = "沒有改：" + e.message; $("said").textContent = ""; }
+    });
+    return form;
+  }
+
+  function card(r) {
+    const li = document.createElement("li"), top = el("div", "", "top"), tags = document.createElement("span");
+    if (overdue(r, nowForLate())) tags.append(el("span", "逾時", "tag late"), " ");
+    tags.append(el("span", STATUSES[r.status], "tag"));
+    top.append(el("h3", `${r.id} ${r.title}`), tags);
+    li.append(top,
+      el("p", `${LEVELS[r.severity]}（${SLA_HOURS[r.severity]} 小時內）`, "level l" + r.severity),
+      el("p", `位置：${r.place}｜類別：${CATEGORIES[r.category]}`),
+      el("p", `處理人：${r.assignee || "還沒有"}｜回報人：${r.reporter}`),
+      el("p", "回報時間：" + new Date(r.created_at).toLocaleString("zh-TW", { hour12: false })));
+    r.evidence.forEach(e => li.append(el("p", `證據：${e.value}（${e.type === "photo" ? "照片" : "文字紀錄"}）`)));
+    li.append(moveForm(r));                  // 選單列出全部狀態，才試得出不合規定的改變會被擋下
+    return li;
+  }
+
+  function show() {
+    $("count").textContent = reports.length;
+    $("empty").hidden = reports.length > 0;
+    $("list").replaceChildren(...reports.map(card));
+    const urgent = reports.filter(r => r.severity === 3 && !["done", "rejected"].includes(r.status));
+    $("alert").hidden = urgent.length === 0;
+    $("urgent").replaceChildren(...urgent.map(r => el("li", `${r.id} ${r.title}，${r.place}，處理人：${r.assignee || "還沒有"}`)));
+  }
+
+  options($("category"), CATEGORIES);
+  $("form").addEventListener("submit", event => {
+    event.preventDefault();                  // 不要讓瀏覽器自己換頁
+    const input = { title: $("title").value, place: $("place").value, reporter: $("reporter").value }, errors = check(input);
+    for (const f in TEXT_RULES) {
+      $(f + "-err").textContent = errors[f] || "";
+      $(f).setAttribute("aria-invalid", f in errors);
+    }
+    const first = Object.keys(TEXT_RULES).find(f => f in errors);
+    if (first) { $("said").textContent = ""; $(first).focus(); return; }
+    reports = load();
+    const last = Math.max(0, ...reports.map(r => Number(r.id.slice(2)))), now = iso(new Date());
+    const one = {
+      id: "R-" + String(last + 1).padStart(4, "0"),
+      title: input.title.trim(), place: input.place.trim(), category: $("category").value,
+      severity: Number(document.querySelector("input[name=severity]:checked").value),
+      status: "new", reporter: input.reporter.trim(), assignee: null, evidence: [], created_at: now, updated_at: now
+    };
+    if (!save([one, ...reports])) return;    // 沒存成功就不清空表單
+    reports = [one, ...reports];             // 新的放最上面
+    $("form").reset(); show();
+    $("said").textContent = `${one.id} 已送出`; $("title").focus();
+  });
+
+  $("skip").addEventListener("input", show);
+  $("export").addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(reports, null, 2)], { type: "application/json" }));
+    a.download = "reports_export.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  $("clear").addEventListener("click", () => {
+    if (confirm("清空這個瀏覽器裡的全部練習資料？清掉就找不回來。") && save([])) { reports = []; show(); $("said").textContent = "已清空"; }
+  });
+  addEventListener("storage", e => { if (e.key === KEY) { reports = load(); show(); } });   // 別的分頁改了，這裡跟著更新
+  show();
+</script>
+</body>
+</html>

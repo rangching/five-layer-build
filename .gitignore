@@ -1,0 +1,6 @@
+# 前面的斜線代表只排除最上層；拿掉的話，kit/epXX/docs/ 的練習檔也會被排除
+/_preview/
+/docs/
+*.bak*
+.DS_Store
+__pycache__/

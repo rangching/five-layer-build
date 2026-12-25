@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>兩種時間寫法</title>
+<style>
+  body { margin: 0; background: #0C1A16; color: #EEF1E4; font: 17px/1.7 "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 28px 18px 48px; }
+  h1 { font-size: 26px; line-height: 1.35; margin: 0 0 6px; }
+  dl { margin: 22px 0; border-top: 1px solid #2B463B; }
+  dl > div { padding: 14px 0; border-bottom: 1px solid #2B463B; }
+  dt { color: #A9BBAF; }
+  dd { margin: 0; font: 20px/1.6 "JetBrains Mono", Consolas, Menlo, monospace; overflow-wrap: anywhere; }
+  .bad { color: #FF8E80; }
+  .good { color: #8FD19E; }
+  button { min-height: 44px; padding: 0 20px; font: inherit; font-weight: 700; color: #0C1A16; background: #FF8A3D; border: 0; border-radius: 6px; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #EEF1E4; outline-offset: 3px; }
+  pre { background: #13261F; padding: 14px; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; font: 15px/1.6 "JetBrains Mono", Consolas, Menlo, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1>兩種時間寫法，差了幾小時</h1>
+  <p>0.9.1 和 0.9.2 的送出表單，各用一種寫法產生 created_at。看看哪一個是現在的臺灣時間。</p>
+  <button id="again" type="button">重新讀取現在時間</button>
+  <dl aria-live="polite">
+    <div><dt>0.9.1 的寫法</dt><dd id="old"></dd></div>
+    <div><dt>0.9.2 的寫法</dt><dd id="new"></dd></div>
+    <div><dt>後者比前者早</dt><dd id="gap"></dd></div>
+  </dl>
+  <h2>程式碼</h2>
+  <pre id="code"></pre>
+</main>
+<script>
+  // toISOString() 給的是世界標準時間（UTC），比臺灣慢 8 小時
+  function v091(date) {                        // 先加 8 小時，再標上 +08:00
+    return new Date(date.getTime() + 8 * 3600 * 1000).toISOString().slice(0, 19) + "+08:00";
+  }
+  function v092(date) {                        // 只換標籤，忘了加 8 小時
+    return date.toISOString().slice(0, 19) + "+08:00";
+  }
+  function show() {
+    const now = new Date();
+    const a = v091(now), b = v092(now);
+    document.getElementById("old").textContent = a;
+    document.getElementById("new").textContent = b;
+    document.getElementById("gap").textContent = (new Date(a) - new Date(b)) / 3600000 + " 小時";
+    document.getElementById("old").className = "good";
+    document.getElementById("new").className = "bad";
+  }
+  document.getElementById("code").textContent = v091 + "\n\n" + v092;
+  document.getElementById("again").addEventListener("click", show);
+  show();
+</script>
+</body>
+</html>

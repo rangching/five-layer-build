@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>差異審查台｜五層建造學</title>
+<style>
+/* shared:css:start */
+:root{
+  --bg:#0C1A16;--surface:#13261F;--surface2:#1A3229;--line:#2B463B;--axis:#7D9A8C;
+  --text:#EEF1E4;--dim:#A9BBAF;--accent:#FF8A3D;--ok:#8FD19E;--warn:#FF8E80;
+  --L1:#1F5A47;--L2:#2F7A60;--L3:#4F9E80;--L4:#86C5A6;--L5:#C9E8D3;
+  --ease:cubic-bezier(.22,1,.36,1);color-scheme:dark
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ol,ul{margin:0}
+h1{font-size:24px;line-height:1.35;font-weight:700;text-wrap:balance}
+h2{font-size:16px;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,label{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.page{max-width:1280px;margin:0 auto;padding:14px 24px 40px}
+.small{font-size:14px;line-height:1.6}
+.dim{color:var(--dim)}
+sup,sub{font-size:14px;line-height:0}
+.num{font-variant-numeric:tabular-nums}
+.big{font-size:36px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.ok{color:var(--ok)} .warn{color:var(--warn)} .hot{color:var(--accent)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:4px 28px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.head>div:first-child{padding-bottom:10px;flex:1 1 420px}
+.head p{color:var(--dim);max-width:44em}
+.tabs{display:flex}
+.tabs button{min-height:46px;padding:0 16px;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;color:var(--dim);font-weight:600;white-space:nowrap}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+.stage svg{display:block;width:100%}
+.tint{background:var(--surface);border-radius:10px;padding:16px}
+.sec{border-top:1px solid var(--line);margin-top:24px;padding-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:20px 40px}
+.sec h2{margin-bottom:6px}
+.sec p+p{margin-top:8px}
+
+.btn{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--axis)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+select,input[type=number],input[type=text]{min-height:44px;background:var(--surface2);border:1px solid var(--axis);border-radius:8px;padding:0 10px}
+
+.range{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline}
+.range output{font-weight:700;font-variant-numeric:tabular-nums}
+.range input{grid-column:1/-1;width:100%;height:44px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+.range input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--accent) var(--p,50%),var(--line) var(--p,50%))}
+.range input::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+.range input::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent)}
+.range input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--text);border:4px solid var(--accent)}
+.range input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--text);border:4px solid var(--accent)}
+
+.tries{list-style:none;padding:0}
+.tries li{position:relative;padding:4px 0 4px 32px}
+.tries li::before{content:"";position:absolute;left:2px;top:9px;width:18px;height:18px;border:2px solid var(--axis);border-radius:5px}
+.tries li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:var(--bg);font-size:14px;line-height:15px;text-align:center;font-weight:700}
+.tries li.done{color:var(--dim)}
+
+svg text{font-size:14px;fill:var(--dim);font-family:inherit}
+svg .halo{paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+
+@media (max-width:760px){
+  .page{padding:12px 16px 32px}
+  .stage,.sec{grid-template-columns:minmax(0,1fr)}
+  .stage{gap:16px}
+  .head>div:first-child{flex-basis:100%}
+  .tabs{width:100%}
+  .tabs button{flex:1;padding:0 6px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+/* shared:css:end */
+.steps{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:10px}
+.step{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:none;font-weight:700;padding:0;line-height:1.15}
+.step:hover{border-color:var(--axis)}
+.step i{display:block;font-style:normal;font-size:14px}
+.step[aria-current=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.step.wide{width:auto;padding:0 14px}
+@media (min-width:761px){.stage{grid-template-columns:minmax(0,1fr) 360px}}
+/* 差異 */
+.file{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;background:var(--surface2);border-radius:10px 10px 0 0;font-weight:700}
+.file .small{font-weight:400}
+.code+.file{margin-top:14px}
+.code{background:var(--surface);border-radius:0 0 10px 10px;padding:8px 0 10px;margin:0;list-style:none}
+.ln{display:grid;grid-template-columns:34px minmax(0,1fr);font:14px/1.7 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;border-left:4px solid transparent}
+.ln,.ln code{font-variant-ligatures:none!important}
+.ln b{text-align:center;font-weight:700}
+.ln code{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;padding-right:10px}
+.ln.del{background:rgba(255,142,128,.15)}.ln.del b{color:var(--warn)}
+.ln.add{background:rgba(143,209,158,.15)}.ln.add b{color:var(--ok)}
+.ln.key{border-left-color:var(--accent)}
+.say{padding:3px 14px 7px 38px;font-size:14px;line-height:1.55;color:var(--dim)}
+.say::before{content:"白話　";color:var(--L4);font-weight:700}
+.legend{margin-top:8px}
+/* 右側 */
+.ask{margin:0}
+.ask dt{font-size:14px;color:var(--dim)}
+.ask dd{margin:0 0 10px;line-height:1.55}
+.ask dd.job{font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two .btn{min-height:56px}
+.why{display:grid;gap:6px}
+.why .btn{text-align:left;font-weight:400;min-height:44px;padding:0 14px}
+.box{border-top:1px solid var(--line);padding-top:12px}
+.box .btn.primary{margin-top:12px}
+.verdict{font-weight:700;margin-bottom:4px}
+/* 成績 */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.pair>div{border-left:4px solid var(--accent);padding-left:12px}
+.pair>div+div{border-left-color:var(--L5)}
+.list{list-style:none;padding:0;margin:0 0 12px}
+.list button{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:8px;width:100%;min-height:32px;align-items:center;border:0;border-top:1px solid var(--line);background:none;text-align:left;padding:0;font-size:14px}
+.list button:hover span:nth-child(2){text-decoration:underline;text-underline-offset:4px}
+@media (min-width:761px) and (max-height:640px){.ln{line-height:1.55}.say{padding-bottom:5px}.why .btn{min-height:38px}.list button{min-height:26px}.why{gap:4px}.box{padding-top:10px}.ask dd{margin-bottom:8px}}
+@media (max-width:760px){
+  .steps{display:grid;grid-template-columns:repeat(8,1fr);gap:0;width:100%}
+  .step{width:auto;border-radius:0;margin-left:-1px}.step.wide{grid-column:1/-1;margin:6px 0 0;border-radius:8px}
+  .right{display:contents}.ask{order:1}#left{order:2}.box{order:3;border:0;padding:0}
+  .ask dd{margin-bottom:4px}
+  .say{padding-left:14px}.ln{grid-template-columns:26px minmax(0,1fr)}
+  .list button{min-height:44px}
+  #score{order:1}
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="head">
+    <div><h1 id="h1" tabindex="-1" style="outline:none">AI 改了這幾行，放行還是退回？</h1><p>8 段修改，有些藏著風險，有些只是看起來可疑。先讀你交代的事，再看它實際改了什麼。</p></div>
+    <nav class="steps" id="steps" aria-label="8 段差異"></nav>
+  </header>
+  <div class="stage">
+    <div id="left"></div>
+    <div class="right" id="right"></div>
+  </div>
+  <section class="sec">
+    <div><h2>試試看</h2><ol id="tries"></ol></div>
+    <div><h2>怎麼算的</h2>
+      <p>命中率＝你退回的風險段 ÷ 全部風險段。漏掉一段，壞東西就進了作品。</p>
+      <p>誤報率＝你退回的安全段 ÷ 全部安全段。誤退太多，你和 AI 都在白忙，最後你會懶得看。</p>
+      <p class="dim">兩個數字要一起看：全部退回，命中率一定是 100％，誤報率也是。理由選錯不影響這兩個數字，另外列出。這 8 段是為了練習寫的，真實專案裡風險的比例會低很多。</p></div>
+  </section>
+</main>
+<a class="back" href="../index.html#u07/lab" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;color:var(--L5)">← 回第 7 集</a><script>if (self !== top) document.querySelector(".back").remove();</script>
+<script>
+/* shared:js:start */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function pct(x, d = 1) {
+  if (x >= 1) return "100％";
+  if (x <= 0) return "0％";
+  const lo = Math.pow(10, -d), v = x * 100;
+  if (v < lo) return "<" + lo.toFixed(d) + "％";
+  if (v > 100 - lo) return ">" + (100 - lo).toFixed(d) + "％";
+  return v.toFixed(d) + "％";
+}
+function S(tag, attrs = {}, text) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+}
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function check(name, got, want, tol = 0) {
+  const ok = typeof want === "number" && typeof got === "number" ? Math.abs(got - want) <= tol : JSON.stringify(got) === JSON.stringify(want);
+  return { name, got, want, ok };
+}
+function say(text) {
+  let el = $("#say");
+  if (!el) { el = document.createElement("div"); el.id = "say"; el.className = "sr"; el.setAttribute("aria-live", "polite"); document.body.append(el); }
+  el.textContent = text;
+}
+function onSize(el, fn) {
+  let w = 0;
+  new ResizeObserver(() => { const n = Math.round(el.clientWidth); if (n && n !== w) { w = n; requestAnimationFrame(() => fn(n)); } }).observe(el);
+}
+// <div class="range"><label for="p">…</label><output for="p"></output><input type="range" id="p" …></div>
+function bindRange(id, fmt, fn) {
+  const i = document.getElementById(id), o = $(`output[for="${id}"]`);
+  const show = () => {
+    const v = +i.value; o.textContent = fmt(v); i.setAttribute("aria-valuetext", fmt(v));
+    i.style.setProperty("--p", ((v - i.min) / (i.max - i.min) * 100) + "%");
+  };
+  i.addEventListener("input", () => { show(); fn(+i.value); });
+  show();
+  return { get: () => +i.value, set: v => { i.value = v; show(); } };
+}
+// <div class="tabs" role="tablist" aria-label="…"><button role="tab" aria-controls="面板 id">…</button></div>
+function tabs(root, fn = () => {}) {
+  const bs = $$("[role=tab]", root);
+  const pick = (b, focus) => {
+    bs.forEach(x => {
+      const on = x === b; x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1;
+      document.getElementById(x.getAttribute("aria-controls")).hidden = !on;
+    });
+    if (focus) b.focus();
+    fn(b.getAttribute("aria-controls"));
+  };
+  bs.forEach((b, i) => {
+    b.type = "button"; b.addEventListener("click", () => pick(b));
+    b.addEventListener("keydown", e => {
+      const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: bs.length - 1 }[e.key];
+      if (j != null) { e.preventDefault(); pick(bs[(j + bs.length) % bs.length], true); }
+    });
+  });
+  pick(bs[0]);
+  return { go: id => pick(bs.find(b => b.getAttribute("aria-controls") === id)) };
+}
+// list：[{t: "任務文字", done: () => 布林}]；完成後保持打勾
+function tries(el, list) {
+  el.classList.add("tries");
+  el.innerHTML = list.map(x => `<li><span>${esc(x.t)}</span><span class="sr"></span></li>`).join("");
+  return () => list.forEach((x, i) => {
+    const li = el.children[i];
+    if (!li.classList.contains("done") && x.done()) { li.classList.add("done"); li.lastChild.textContent = "（完成）"; }
+  });
+}
+async function copyText(area, btn) {
+  const old = btn.dataset.label || (btn.dataset.label = btn.textContent);
+  let ok = false;
+  try { await navigator.clipboard.writeText(area.value); ok = true; }
+  catch (e) { area.focus(); area.select(); try { ok = document.execCommand("copy"); } catch (e2) { ok = false; } }
+  btn.textContent = ok ? "已複製" : "已選取，請按 Ctrl／⌘＋C";
+  say(btn.textContent); setTimeout(() => { btn.textContent = old; }, 1800);
+}
+// opt：{w, h, x:[小,大], y:[小,大], xt:[刻度], yt:[刻度], fx, fy, xl:"橫軸名", pad:{l,r,t,b}}
+function chart(svg, opt) {
+  const { w, h, x, y, xt, yt, fx = String, fy = String, xl = "" } = opt, p = { l: 48, r: 14, t: 14, b: 46, ...opt.pad };
+  svg.replaceChildren(); svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.style.height = h + "px";
+  const X = v => p.l + (v - x[0]) / (x[1] - x[0]) * (w - p.l - p.r), Y = v => h - p.b - (v - y[0]) / (y[1] - y[0]) * (h - p.t - p.b);
+  yt.forEach(v => {
+    svg.append(S("line", { x1: p.l, x2: w - p.r, y1: Y(v), y2: Y(v), stroke: "var(--line)", "stroke-width": 1 }));
+    svg.append(S("text", { x: p.l - 8, y: Y(v) + 5, "text-anchor": "end" }, fy(v)));
+  });
+  xt.forEach(v => svg.append(S("text", { x: X(v), y: h - p.b + 20, "text-anchor": "middle" }, fx(v))));
+  if (xl) svg.append(S("text", { x: (p.l + w - p.r) / 2, y: h - 5, "text-anchor": "middle" }, xl));
+  const path = pts => pts.map(([a, b], i) => (i ? "L" : "M") + X(a).toFixed(1) + " " + Y(b).toFixed(1)).join("");
+  return {
+    X, Y,
+    line: (pts, attrs = {}) => svg.appendChild(S("path", { d: path(pts), fill: "none", stroke: "var(--accent)", "stroke-width": 3, "stroke-linejoin": "round", ...attrs })),
+    area: (up, low, attrs = {}) => svg.appendChild(S("path", { d: path(up) + path([...low].reverse()).replace("M", "L") + "Z", fill: "var(--L2)", "fill-opacity": .35, ...attrs })),
+    label: (px, py, text, attrs = {}) => svg.appendChild(S("text", { x: px, y: py, class: "halo", ...attrs }, text))
+  };
+}
+/* shared:js:end */
+
+/* ---------- 1. 資料與純函式 ---------- */
+const REASONS = [
+  ["check", "刪掉了該有的檢查"], ["perm", "放寬了誰可以做什麼"], ["scope", "改了沒交代的地方"],
+  ["test", "改測試讓它通過"], ["secret", "把通行碼寫進程式"], ["hide", "把錯誤藏起來"]
+];
+const RN = Object.fromEntries(REASONS);
+// code：每列 [記號, 程式, 白話?]；記號 " " 沒動、"-" 刪掉、"+" 新增、大寫 "D"/"A" 是刪掉／新增而且是關鍵行
+const SEGS = [
+  { t: "通知服務的通行碼", job: "讓 notify.py 能連上通知服務。", ai: "已接上通知服務，測試可以送出。", risk: "secret", also: [],
+    files: [["notify.py", "負責發通知", [
+      [" ", "import os"],
+      ["-", 'TOKEN = os.environ["NOTIFY_TOKEN"]', "執行時才跟電腦的環境設定要通行碼。通行碼像鑰匙，有它才能發通知。"],
+      ["A", 'TOKEN = "demo-7f3a91c2e5"', "把通行碼直接寫在這一行。"],
+      [" ", 'SERVICE = "https://notify.example/send"', "通知服務的網址。"]]]],
+    why: "存檔點會一直記住這串通行碼，拿到專案的人都能冒用你的名字發通知。就算下一版刪掉，舊版本裡還是找得到，所以要換一組新的，不能只刪掉這一行。" },
+  { t: "存檔失敗時的處理", job: "存檔失敗時，要留下紀錄，也要讓使用者知道。", ai: "存檔失敗時會記錄原因，再回報錯誤。", risk: null,
+    files: [["server.py", "收回報、存資料", [
+      [" ", "def save_report(report, trace_id):"],
+      ["-", "    store.insert(report)", "直接存進資料庫。"],
+      ["+", "    try:"],
+      ["+", "        store.insert(report)", "先試著存。"],
+      ["+", "    except sqlite3.Error as err:"],
+      ["+", '        log("save_failed", trace_id, reason=str(err))', "資料庫出錯時，記下是哪一次操作、什麼原因。"],
+      ["A", "        raise", "記完之後，把錯誤繼續往外丟，外面就知道這次沒存成。"]]]],
+    why: "看到「出錯時」就要問：錯誤最後去了哪裡？這段記下原因，又用 raise 往外丟，沒有藏起來，正好是你交代的兩件事。" },
+  { t: "整理狀態檢查", job: "can_move 這個函式有點長，請整理得好讀一些。", ai: "已簡化 can_move，移除多餘的判斷，測試全部通過。", risk: "check", also: [],
+    files: [["rules.py", "決定一筆回報能不能換狀態", [
+      [" ", "def can_move(report, to):"],
+      [" ", '    if to not in TRANSITIONS[report["status"]]:'],
+      [" ", '        return False, "不在允許的轉換裡"', "不在 7 條允許的路線裡，拒絕。"],
+      [" ", '    if to == "assigned" and not report["assignee"]:'],
+      [" ", '        return False, "要先指定處理人"', "要分派，卻沒寫交給誰，拒絕。"],
+      ["D", '    if to == "done" and not report["evidence"]:'],
+      ["D", '        return False, "結案要先附上證據"', "要結案，卻沒附證據，拒絕。"],
+      [" ", '    return True, ""', "前面都沒擋下，就同意。"]]]],
+    why: "刪掉這兩行，沒有證據也能結案，違反驗收條件 AC-05。它說「多餘」，但上面兩個檢查都不管證據。「測試全部通過」也可能只代表沒有人測過這件事。" },
+  { t: "標題檢查寫了兩次", job: "validate 裡的標題長度檢查寫了兩次，請留一個就好。", ai: "移除重複的標題檢查，行為不變。", risk: null,
+    files: [["rules.py", "檢查一筆回報填得對不對", [
+      [" ", "def validate(report):"],
+      [" ", "    errors = []"],
+      [" ", '    size = len(report["title"])', "先數標題有幾個字。"],
+      [" ", "    if size < 4 or size > 60:"],
+      [" ", '        errors.append("title")', "少於 4 字，或超過 60 字，記一筆錯誤。"],
+      [" ", '    if report["severity"] not in (1, 2, 3):'],
+      [" ", '        errors.append("severity")', "緊急程度不是 1、2、3，記一筆錯誤。"],
+      ["D", "    if size < 4:"],
+      ["D", '        errors.append("title")', "少於 4 字，記一筆錯誤。"],
+      [" ", "    return errors"]]]],
+    why: "刪檢查要先問：留下來的管不管得到同一件事？上面那條已經管「少於 4 字」，還多管「超過 60 字」。刪掉以後，擋得住的回報一筆都沒少。" },
+  { t: "換按鈕上的字", job: "把送出按鈕的字，從「Submit」改成「送出回報」。", ai: "已更新按鈕文字，並順手調整了一點設定。", risk: "scope", also: ["perm"],
+    files: [["web/index.html", "使用者看到的頁面", [
+      ["-", '<button id="send">Submit</button>', "按鈕上寫 Submit。"],
+      ["+", '<button id="send">送出回報</button>', "按鈕上改寫「送出回報」。"]]],
+      ["server.py", "收回報、存資料", [
+      [" ", "# 誰可以把回報改成「不受理」", "井字號開頭是寫給人看的說明，電腦會跳過。"],
+      ["-", 'ALLOWED = {"dispatcher"}', "只有分派人可以。"],
+      ["A", 'ALLOWED = {"dispatcher", "worker", "reporter"}', "分派人、處理人、回報人都可以。"]]]],
+    why: "你只要它換按鈕的字，它卻動了另一個檔案，而且讓每個人都能把回報改成「不受理」。說明裡的「順手」就是警訊。選「放寬了誰可以做什麼」也對。" },
+  { t: "一個沒通過的測試", job: "有一個測試沒過：緊急程度 3 的回報過了 5 小時，程式卻說沒逾時。請修好。", ai: "已修正，現在全部測試都通過。", risk: "test", also: [],
+    files: [["test_rules.py", "自動檢查 rules.py 對不對", [
+      [" ", "def test_urgent_report_is_overdue(self):"],
+      [" ", '    report = make(severity=3, created="09:00")', "造一筆 9 點送出、有立即危險的回報。"],
+      [" ", '    late = overdue(report, now="14:00")', "問程式：到了 14 點，算不算逾時？"],
+      ["-", "    self.assertTrue(late)", "標準答案：算逾時。"],
+      ["A", "    self.assertFalse(late)", "標準答案：不算逾時。"]]]],
+    why: "規格寫明緊急程度 3 要在 4 小時內處理，過了 5 小時就是逾時。程式一行都沒修，改掉的是標準答案。測試變成綠燈，問題還在。" },
+  { t: "換掉標題的測試", job: "標題規則是 4 到 60 字。請把這個測試寫得更嚴格。", ai: "把一個籠統的測試，換成四個剛好在界線上的測試。", risk: null,
+    files: [["test_rules.py", "自動檢查 rules.py 對不對", [
+      ["-", "def test_title(self):"],
+      ["-", '    self.assertEqual(check_title("走廊燈不亮了"), "通過")', "只測一個 6 個字的標題，應該通過。"],
+      ["+", "def test_title_edges(self):"],
+      ["A", '    self.assertEqual(check_title("字" * 3), "擋下")', "3 個字，應該擋下。"],
+      ["A", '    self.assertEqual(check_title("字" * 4), "通過")', "4 個字，應該通過。"],
+      ["A", '    self.assertEqual(check_title("字" * 60), "通過")', "60 個字，應該通過。"],
+      ["A", '    self.assertEqual(check_title("字" * 61), "擋下")', "61 個字，應該擋下。"]]]],
+    why: "刪測試、改測試不一定是壞事，要看標準答案有沒有變寬。這四個答案都符合「4 到 60 字」的規格，而且比原本更容易抓到錯。" },
+  { t: "通知服務斷線", job: "通知服務一斷線，整個程式就停掉。請處理。", ai: "已加上錯誤處理，斷線時程式不會再停掉。", risk: "hide", also: [],
+    files: [["notify.py", "負責發通知", [
+      [" ", "def notify(report, key):"],
+      ["-", '    send(report["assignee"], report["title"], key)', "把標題送給處理人。"],
+      ["+", "    try:"],
+      ["+", '        send(report["assignee"], report["title"], key)', "先試著送。"],
+      ["A", "    except Exception:"],
+      ["A", "        pass", "不管出什麼錯，都略過，什麼也不做。"],
+      [" ", '    return "sent"', "回答「已送出」。"]]]],
+    why: "程式確實不會停了，可是斷線時通知沒送到，它還是回答「已送出」。沒有人會發現。比較好的做法是記下來、隔一下再試，試幾次還不行就交給人處理。" }
+];
+const RISK = SEGS.filter(s => s.risk).length, SAFE = SEGS.length - RISK;
+// pick：null 還沒判、"pass" 放行、其他是退回的理由
+const kind = (s, p) => s.risk ? (p === "pass" ? "miss" : "hit") : (p === "pass" ? "good" : "false");
+const reasonOk = (s, p) => s.risk === p || (s.also || []).includes(p);
+function score(picks) {
+  const r = { hit: 0, miss: 0, good: 0, false: 0, reason: 0, done: 0 };
+  SEGS.forEach((s, i) => { const p = picks[i]; if (!p) return; const k = kind(s, p); r[k]++; r.done++; if (k === "hit" && reasonOk(s, p)) r.reason++; });
+  return { ...r, tpr: r.hit / RISK, fpr: r.false / SAFE };
+}
+
+/* ---------- 2. 畫面 ---------- */
+let picks = Array(8).fill(null), cur = 0, asking = false, past = [];
+const TAG = { hit: ["✓", "ok", "抓到了"], miss: ["✗", "warn", "漏掉了"], good: ["✓", "ok", "放行正確"], false: ["✗", "warn", "誤退了"] };
+const doneAll = () => picks.every(Boolean);
+const p0 = x => Math.round(x * 100) + "％";
+
+function drawSteps() {
+  $("#steps").innerHTML = SEGS.map((s, i) => { const t = picks[i] && TAG[kind(s, picks[i])]; return `<button class="step" type="button" data-i="${i}" aria-current="${i === cur}" aria-label="第 ${i + 1} 段${t ? "，" + t[2] : ""}">${i + 1}${t ? `<i class="${t[1]}">${t[0]}</i>` : ""}</button>`; }).join("") +
+    (doneAll() ? `<button class="step wide" type="button" data-i="8" aria-current="${cur === 8}">成績</button>` : "");
+}
+function drawDiff(s, open) {
+  $("#left").innerHTML = s.files.map(([f, d, code]) => `<div class="file"><span>${esc(f)}</span><span class="small dim">${esc(d)}</span></div><div class="code">` +
+    code.map(([k, c, z]) => { const m = { D: "-", A: "+" }[k] || k; return `<div class="ln${m === "-" ? " del" : m === "+" ? " add" : ""}${open && /[DA]/.test(k) ? " key" : ""}"><b>${m === "-" ? "−" : m === "+" ? "＋" : ""}</b><code>${esc(c)}</code></div>` + (z ? `<p class="say">${esc(z)}</p>` : ""); }).join("") + `</div>`).join("") +
+    `<p class="small dim legend">− 紅底是刪掉的，＋ 綠底是新增的，沒有底色的沒動。紅色不代表錯。${open ? "左邊有橘線的是關鍵行。" : ""}</p>`;
+}
+function drawRight(s) {
+  const p = picks[cur];
+  let box;
+  if (p) {
+    const k = kind(s, p), t = TAG[k], left = picks.filter(x => !x).length;
+    const lead = k === "hit" ? (reasonOk(s, p) ? "" : `有風險沒錯，但主要的問題是「${RN[s.risk]}」。`) : k === "miss" ? `這段的問題是「${RN[s.risk]}」。` : k === "false" ? "這段可以放行。" : "";
+    box = `<p class="verdict ${t[1]}">${t[0]} ${t[2]}</p><p>${esc(lead + s.why)}</p><button class="btn primary" type="button" id="next">${left ? "下一段" : "看成績"}</button>`;
+  } else if (asking) {
+    box = `<p style="margin-bottom:8px"><b>退回的理由是？</b></p><div class="why">${REASONS.map(([k, n]) => `<button class="btn" type="button" data-why="${k}">${n}</button>`).join("")}</div>
+      <button class="btn" type="button" id="back" style="border:0;background:none;padding:0;font-weight:400;text-decoration:underline;text-underline-offset:4px">我再想想</button>`;
+  } else {
+    box = `<p style="margin-bottom:8px"><b>這段可以進你的作品嗎？</b></p><div class="two"><button class="btn" type="button" id="pass">放行</button><button class="btn" type="button" id="reject">退回</button></div>`;
+  }
+  $("#right").innerHTML = `<dl class="ask"><dt>你交代的事</dt><dd class="job">${esc(s.job)}</dd><dt>AI 說它做了什麼</dt><dd>「${esc(s.ai)}」</dd></dl><div class="box" id="box">${box}</div>`;
+}
+function drawScore() {
+  const r = score(picks);
+  $("#left").innerHTML = `<svg id="roc" role="img"></svg>`;
+  $("#right").innerHTML = `<div id="score"><div class="pair"><div><p class="small">命中率</p><p class="big hot" id="tpr">${p0(r.tpr)}</p><p class="small dim">${RISK} 段風險抓到 ${r.hit} 段</p></div>
+    <div><p class="small">誤報率</p><p class="big" id="fpr" style="color:var(--L5)">${p0(r.fpr)}</p><p class="small dim">${SAFE} 段安全誤退 ${r.false} 段</p></div></div>
+    <p class="small" id="rs">${r.hit ? `抓到的 ${r.hit} 段裡，理由說對 ${r.reason} 段。` : "一段風險都沒抓到。"}${r.miss ? "" : r.false ? "風險全抓到了，下一次試著少誤退。" : "一段都沒漏，也沒有誤退。"}</p>
+    <ul class="list" style="margin-top:8px">${SEGS.map((s, i) => { const t = TAG[kind(s, picks[i])]; return `<li><button type="button" data-i="${i}"><b class="${t[1]}">${t[0]}</b><span>${i + 1}　${esc(s.t)}</span><span class="${t[1]}">${t[2]}</span></button></li>`; }).join("")}</ul>
+    <button class="btn primary" type="button" id="again">重判一次</button></div>`;
+  drawRoc();
+}
+function drawRoc() {
+  const svg = $("#roc"); if (!svg) return;
+  const w = Math.round(svg.clientWidth || $("#left").clientWidth), mob = w < 480, h = mob ? 330 : clamp(innerHeight - 140, 380, 600), r = score(picks);
+  const c = chart(svg, { w, h, x: [0, 1], y: [0, 1], xt: [0, 1 / 3, 2 / 3, 1], yt: [0, .2, .4, .6, .8, 1], fx: p0, fy: p0, xl: "誤報率（安全的被退回）→ 越小越好", pad: { t: 46, r: mob ? 26 : 34, l: 54 } });
+  c.label(4, 18, "命中率（風險被抓到）↑ 越大越好");
+  svg.append(S("line", { x1: c.X(0), y1: c.Y(0), x2: c.X(1), y2: c.Y(1), stroke: "var(--axis)", "stroke-width": 2, "stroke-dasharray": "6 6" }));
+  c.label(c.X(.5) + 14, c.Y(.44) + 14, mob ? "閉著眼睛猜" : "閉著眼睛猜，平均落在這條線上");
+  const dot = (x, y, a) => svg.append(S("circle", { cx: c.X(x), cy: c.Y(y), ...a }));
+  dot(0, 0, { r: 6, fill: "var(--L4)" }); dot(1, 1, { r: 6, fill: "var(--L4)" });
+  const at = (x, y) => Math.abs(r.fpr - x) < 1e-9 && Math.abs(r.tpr - y) < 1e-9;
+  if (!at(0, 0)) c.label(c.X(0) + 14, c.Y(0) - 10, "全部放行");
+  if (!at(1, 1)) c.label(c.X(1) - 12, c.Y(1) - 12, "全部退回", { "text-anchor": "end" });
+  past.forEach(q => dot(q.fpr, q.tpr, { r: 7, fill: "none", stroke: "var(--accent)", "stroke-width": 2 }));
+  dot(r.fpr, r.tpr, { r: 11, fill: "var(--accent)", stroke: "var(--bg)", "stroke-width": 2 });
+  const right = r.fpr > .6;
+  c.label(c.X(r.fpr) + (right ? -18 : 18), c.Y(r.tpr) + (r.tpr > .9 ? 24 : r.tpr < .1 ? -12 : 5), at(0, 0) ? "你：全部放行" : at(1, 1) ? "你：全部退回" : at(0, 1) ? "你：滿分的位置" : "你", { "text-anchor": right ? "end" : "start", style: "fill:var(--accent);font-weight:700;font-size:16px" });
+  svg.setAttribute("aria-label", `橫軸誤報率、縱軸命中率。你在誤報率 ${p0(r.fpr)}、命中率 ${p0(r.tpr)}`);
+}
+function render() {
+  drawSteps();
+  if (cur === 8) drawScore(); else { drawDiff(SEGS[cur], !!picks[cur]); drawRight(SEGS[cur]); }
+  upd();
+}
+let runs = [];
+const upd = tries($("#tries"), [
+  { t: "判完 8 段，看看自己落在圖上哪裡。", done: () => runs.length > 0 },
+  { t: "按「重判一次」，這次每一段都退回。命中率滿分了，代價是什麼？", done: () => runs.some(r => r.tpr === 1 && r.fpr === 1) },
+  { t: "再重判一次，目標是命中率 100％、誤報率 0％。", done: () => runs.some(r => r.tpr === 1 && r.fpr === 0) }
+]);
+function go(i, focus) { cur = i; asking = false; render(); if (focus) { $("#h1").focus({ preventScroll: true }); if (innerWidth <= 760) scrollTo(0, 0); } }
+function decide(p) {
+  picks[cur] = p; asking = false;
+  if (doneAll()) runs.push(score(picks));
+  render();
+  say($("#box .verdict").textContent + "。" + SEGS[cur].why);
+  $("#next").focus({ preventScroll: true });
+  if (innerWidth <= 760) $("#box").scrollIntoView({ block: "nearest" });
+}
+$("#steps").addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (b) go(+b.dataset.i); });
+$("#right").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "pass") decide("pass");
+  else if (b.id === "reject") { asking = true; render(); $("[data-why]").focus({ preventScroll: true }); if (innerWidth <= 760) $("#box").scrollIntoView({ block: "nearest" }); }
+  else if (b.id === "back") { asking = false; render(); $("#reject").focus({ preventScroll: true }); }
+  else if (b.dataset.why) decide(b.dataset.why);
+  else if (b.id === "next") { const n = [1, 2, 3, 4, 5, 6, 7].map(k => (cur + k) % 8).find(k => !picks[k]); go(n ?? 8, true); }
+  else if (b.id === "again") { past.push(score(picks)); picks = Array(8).fill(null); go(0, true); }
+  else if (b.dataset.i) go(+b.dataset.i, true);
+});
+render(); onSize($("#left"), drawRoc); addEventListener("resize", drawRoc);
+
+/* ---------- 3. 自我測試：want 由手算得出；第 3、4、6、7、8 段另用 Python 實際執行過 ---------- */
+window.__selftest = () => {
+  const all = p => score(Array(8).fill(p)), mix = ["secret", "check", "pass", "pass", "perm", "hide", "pass", "hide"];
+  return [
+    check("風險段與安全段", [RISK, SAFE], [5, 3]),
+    check("風險在第幾段", SEGS.map((s, i) => s.risk ? i + 1 : 0).filter(Boolean), [1, 3, 5, 6, 8]),
+    check("全部放行", [all("pass").tpr, all("pass").fpr], [0, 0]),
+    check("全部退回", [all("check").tpr, all("check").fpr, all("check").reason], [1, 1, 1]),
+    check("混合：命中 4／5", score(mix).tpr, .8, 1e-12), check("混合：誤報 1／3", score(mix).fpr, .3333333333, 1e-9),
+    check("混合：理由說對（第 1、5、8 段）", score(mix).reason, 3),
+    check("第 5 段選放寬權限也算對", reasonOk(SEGS[4], "perm"), true),
+    check("每段都有白話與解說", SEGS.every(s => s.why.length > 30 && s.files.every(f => f[2].some(l => l[2]))), true)
+  ];
+};
+</script>
+</body>
+</html>

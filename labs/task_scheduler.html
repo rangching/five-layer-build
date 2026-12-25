@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>任務排程器｜五層建造學</title>
+<style>
+/* shared:css:start */
+:root{
+  --bg:#0C1A16;--surface:#13261F;--surface2:#1A3229;--line:#2B463B;--axis:#7D9A8C;
+  --text:#EEF1E4;--dim:#A9BBAF;--accent:#FF8A3D;--ok:#8FD19E;--warn:#FF8E80;
+  --L1:#1F5A47;--L2:#2F7A60;--L3:#4F9E80;--L4:#86C5A6;--L5:#C9E8D3;
+  --ease:cubic-bezier(.22,1,.36,1);color-scheme:dark
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ol,ul{margin:0}
+h1{font-size:24px;line-height:1.35;font-weight:700;text-wrap:balance}
+h2{font-size:16px;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,label{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.page{max-width:1280px;margin:0 auto;padding:14px 24px 40px}
+.small{font-size:14px;line-height:1.6}
+.dim{color:var(--dim)}
+sup,sub{font-size:14px;line-height:0}
+.num{font-variant-numeric:tabular-nums}
+.big{font-size:36px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.ok{color:var(--ok)} .warn{color:var(--warn)} .hot{color:var(--accent)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:4px 28px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.head>div:first-child{padding-bottom:10px;flex:1 1 420px}
+.head p{color:var(--dim);max-width:44em}
+.tabs{display:flex}
+.tabs button{min-height:46px;padding:0 16px;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;color:var(--dim);font-weight:600;white-space:nowrap}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+.stage svg{display:block;width:100%}
+.tint{background:var(--surface);border-radius:10px;padding:16px}
+.sec{border-top:1px solid var(--line);margin-top:24px;padding-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:20px 40px}
+.sec h2{margin-bottom:6px}
+.sec p+p{margin-top:8px}
+
+.btn{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--axis)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+select,input[type=number],input[type=text]{min-height:44px;background:var(--surface2);border:1px solid var(--axis);border-radius:8px;padding:0 10px}
+
+.range{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline}
+.range output{font-weight:700;font-variant-numeric:tabular-nums}
+.range input{grid-column:1/-1;width:100%;height:44px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+.range input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--accent) var(--p,50%),var(--line) var(--p,50%))}
+.range input::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+.range input::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent)}
+.range input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--text);border:4px solid var(--accent)}
+.range input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--text);border:4px solid var(--accent)}
+
+.tries{list-style:none;padding:0}
+.tries li{position:relative;padding:4px 0 4px 32px}
+.tries li::before{content:"";position:absolute;left:2px;top:9px;width:18px;height:18px;border:2px solid var(--axis);border-radius:5px}
+.tries li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:var(--bg);font-size:14px;line-height:15px;text-align:center;font-weight:700}
+.tries li.done{color:var(--dim)}
+
+svg text{font-size:14px;fill:var(--dim);font-family:inherit}
+svg .halo{paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+
+@media (max-width:760px){
+  .page{padding:12px 16px 32px}
+  .stage,.sec{grid-template-columns:minmax(0,1fr)}
+  .stage{gap:16px}
+  .head>div:first-child{flex-basis:100%}
+  .tabs{width:100%}
+  .tabs button{flex:1;padding:0 6px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+/* shared:css:end */
+#gantt{cursor:pointer;touch-action:manipulation}
+#gantt .name{fill:var(--text)}
+#gantt .on .name{font-weight:700}
+#gantt .bg{fill:transparent}
+#gantt .on .bg{fill:var(--surface2)}
+#gantt .in{fill:var(--bg);font-weight:700}
+#gantt .out{fill:var(--text)}
+.legend{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:center;margin-top:6px}
+.legend i{display:inline-block;width:18px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend .wait{height:0;border-top:2px dashed var(--axis);border-radius:0;vertical-align:4px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 12px}
+.seg button{min-height:52px;border:1px solid var(--line);border-radius:8px;background:none;padding:4px 2px;line-height:1.35;font-weight:700}
+.seg button span{display:block;font-size:14px;font-weight:400;color:var(--dim)}
+.seg button:hover{border-color:var(--axis)}
+.seg button[aria-pressed=true]{border-color:var(--text);background:var(--surface2)}
+.edit{padding:12px 14px 14px}
+.edit select{width:100%;font-weight:700;margin-bottom:6px}
+.deps{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.dep{min-height:36px;padding:0 9px;border:1px solid var(--line);border-radius:8px;background:none;font-size:14px}
+.dep:hover{border-color:var(--axis)}
+.dep[aria-pressed=true]{background:var(--L5);border-color:var(--L5);color:var(--bg);font-weight:700}
+.view{display:flex;gap:4px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.link{border:0;background:none;padding:0;min-height:32px;text-decoration:underline;text-decoration-color:var(--axis);text-underline-offset:4px;font-size:14px}
+.link:hover{text-decoration-color:var(--text)}
+#loop{border-left:4px solid var(--warn);padding-left:12px;margin-bottom:4px}
+#loop .btn{margin-top:8px}
+#dock{display:none}
+@media (min-width:761px) and (max-height:640px){#res .small{line-height:1.45}.seg{margin:6px 0 8px}.seg button{min-height:46px}.edit{padding:8px 14px 10px}.dep{min-height:32px}.range input{height:30px}}
+@media (max-width:760px){
+  .dep,.link{min-height:44px}
+  .right{display:contents}
+  #res{order:1}#fig{order:2}.edit{order:3}
+  .page{padding-bottom:84px}
+  #dock{display:block;position:fixed;left:0;right:0;bottom:0;z-index:5;min-height:56px;padding:8px 16px;border:0;border-top:1px solid var(--axis);background:var(--surface2);text-align:left;font-size:14px;line-height:1.5}
+  #dock b{font-size:16px}#dock .go{float:right;text-decoration:underline;text-underline-offset:4px;line-height:24px}
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="head">
+    <div><h1>多一個人幫忙，會快多少？</h1><p>這是現場回報站第一版的 9 個任務。改人數、工時和先後順序，看完工時間怎麼變。</p></div>
+    <button class="btn" type="button" id="reset" style="margin-bottom:10px">回到原本的計畫</button>
+  </header>
+  <div class="stage">
+    <div id="fig">
+      <svg id="gantt" role="img"></svg>
+      <div class="view small dim">
+        <div class="legend" id="legend"></div>
+        <button class="link" type="button" id="mode"></button>
+      </div>
+    </div>
+    <div class="right">
+      <div id="res">
+        <div id="fine"><p><span class="big" id="fin"></span> 小時完工</p><p class="small dim num" id="why"></p></div>
+        <div id="loop" role="alert" hidden><p><b class="warn">排不出來：有人在互相等</b></p><p class="small" id="loopText"></p><button class="btn" type="button" id="undo">拿掉剛加的這條</button></div>
+        <div class="seg" id="seg" role="group" aria-label="幾個人一起做"></div>
+      </div>
+      <div class="tint edit">
+        <label class="sr" for="task">選一個任務來改</label><select id="task"></select>
+        <div class="range"><label for="h">工時</label><output for="h"></output><input type="range" id="h" min="1" max="12" step="1" value="3"></div>
+        <p class="small" id="depq">要等誰先做完？（可多選）</p>
+        <div class="deps" id="deps" role="group" aria-labelledby="depq"></div>
+      </div>
+    </div>
+  </div>
+  <section class="sec">
+    <div><h2>試試看</h2><ol id="tries"></ol></div>
+    <div><h2>怎麼算的</h2>
+      <p>關鍵路徑：從頭到尾最長的一串「一個等一個」。人再多，也不會比它更快。</p>
+      <p>理論下限＝關鍵路徑、總工時 ÷ 人數，兩個取大的。真正的完工時間只會等於或大於它。</p>
+      <p>排法叫清單排程：只要有人空下來，就從「前面都做完了」的任務裡，挑後面還拖著最長一串的先做；一樣長就挑編號小的。一個任務只給一個人做，中途不換手。</p>
+      <p class="dim">這樣排一定做得到，但不保證最快。例如把 T7 改成 8 小時、2 個人做，這個規則排出 21 小時，其實有 18 小時的排法。這裡也沒算進溝通和交接的時間，真的多找人時，通常會再慢一點。</p></div>
+  </section>
+</main>
+<style>@media (max-width:760px){.back{margin-bottom:110px}}</style><a class="back" href="../index.html#u05/lab" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;color:var(--L5)">← 回第 5 集</a><script>if (self !== top) document.querySelector(".back").remove();</script>
+<button type="button" id="dock"><span class="go">看圖</span><b></b><br><span></span></button>
+<script>
+/* shared:js:start */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function pct(x, d = 1) {
+  if (x >= 1) return "100％";
+  if (x <= 0) return "0％";
+  const lo = Math.pow(10, -d), v = x * 100;
+  if (v < lo) return "<" + lo.toFixed(d) + "％";
+  if (v > 100 - lo) return ">" + (100 - lo).toFixed(d) + "％";
+  return v.toFixed(d) + "％";
+}
+function S(tag, attrs = {}, text) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+}
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function check(name, got, want, tol = 0) {
+  const ok = typeof want === "number" && typeof got === "number" ? Math.abs(got - want) <= tol : JSON.stringify(got) === JSON.stringify(want);
+  return { name, got, want, ok };
+}
+function say(text) {
+  let el = $("#say");
+  if (!el) { el = document.createElement("div"); el.id = "say"; el.className = "sr"; el.setAttribute("aria-live", "polite"); document.body.append(el); }
+  el.textContent = text;
+}
+function onSize(el, fn) {
+  let w = 0;
+  new ResizeObserver(() => { const n = Math.round(el.clientWidth); if (n && n !== w) { w = n; requestAnimationFrame(() => fn(n)); } }).observe(el);
+}
+// <div class="range"><label for="p">…</label><output for="p"></output><input type="range" id="p" …></div>
+function bindRange(id, fmt, fn) {
+  const i = document.getElementById(id), o = $(`output[for="${id}"]`);
+  const show = () => {
+    const v = +i.value; o.textContent = fmt(v); i.setAttribute("aria-valuetext", fmt(v));
+    i.style.setProperty("--p", ((v - i.min) / (i.max - i.min) * 100) + "%");
+  };
+  i.addEventListener("input", () => { show(); fn(+i.value); });
+  show();
+  return { get: () => +i.value, set: v => { i.value = v; show(); } };
+}
+// <div class="tabs" role="tablist" aria-label="…"><button role="tab" aria-controls="面板 id">…</button></div>
+function tabs(root, fn = () => {}) {
+  const bs = $$("[role=tab]", root);
+  const pick = (b, focus) => {
+    bs.forEach(x => {
+      const on = x === b; x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1;
+      document.getElementById(x.getAttribute("aria-controls")).hidden = !on;
+    });
+    if (focus) b.focus();
+    fn(b.getAttribute("aria-controls"));
+  };
+  bs.forEach((b, i) => {
+    b.type = "button"; b.addEventListener("click", () => pick(b));
+    b.addEventListener("keydown", e => {
+      const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: bs.length - 1 }[e.key];
+      if (j != null) { e.preventDefault(); pick(bs[(j + bs.length) % bs.length], true); }
+    });
+  });
+  pick(bs[0]);
+  return { go: id => pick(bs.find(b => b.getAttribute("aria-controls") === id)) };
+}
+// list：[{t: "任務文字", done: () => 布林}]；完成後保持打勾
+function tries(el, list) {
+  el.classList.add("tries");
+  el.innerHTML = list.map(x => `<li><span>${esc(x.t)}</span><span class="sr"></span></li>`).join("");
+  return () => list.forEach((x, i) => {
+    const li = el.children[i];
+    if (!li.classList.contains("done") && x.done()) { li.classList.add("done"); li.lastChild.textContent = "（完成）"; }
+  });
+}
+async function copyText(area, btn) {
+  const old = btn.dataset.label || (btn.dataset.label = btn.textContent);
+  let ok = false;
+  try { await navigator.clipboard.writeText(area.value); ok = true; }
+  catch (e) { area.focus(); area.select(); try { ok = document.execCommand("copy"); } catch (e2) { ok = false; } }
+  btn.textContent = ok ? "已複製" : "已選取，請按 Ctrl／⌘＋C";
+  say(btn.textContent); setTimeout(() => { btn.textContent = old; }, 1800);
+}
+// opt：{w, h, x:[小,大], y:[小,大], xt:[刻度], yt:[刻度], fx, fy, xl:"橫軸名", pad:{l,r,t,b}}
+function chart(svg, opt) {
+  const { w, h, x, y, xt, yt, fx = String, fy = String, xl = "" } = opt, p = { l: 48, r: 14, t: 14, b: 46, ...opt.pad };
+  svg.replaceChildren(); svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.style.height = h + "px";
+  const X = v => p.l + (v - x[0]) / (x[1] - x[0]) * (w - p.l - p.r), Y = v => h - p.b - (v - y[0]) / (y[1] - y[0]) * (h - p.t - p.b);
+  yt.forEach(v => {
+    svg.append(S("line", { x1: p.l, x2: w - p.r, y1: Y(v), y2: Y(v), stroke: "var(--line)", "stroke-width": 1 }));
+    svg.append(S("text", { x: p.l - 8, y: Y(v) + 5, "text-anchor": "end" }, fy(v)));
+  });
+  xt.forEach(v => svg.append(S("text", { x: X(v), y: h - p.b + 20, "text-anchor": "middle" }, fx(v))));
+  if (xl) svg.append(S("text", { x: (p.l + w - p.r) / 2, y: h - 5, "text-anchor": "middle" }, xl));
+  const path = pts => pts.map(([a, b], i) => (i ? "L" : "M") + X(a).toFixed(1) + " " + Y(b).toFixed(1)).join("");
+  return {
+    X, Y,
+    line: (pts, attrs = {}) => svg.appendChild(S("path", { d: path(pts), fill: "none", stroke: "var(--accent)", "stroke-width": 3, "stroke-linejoin": "round", ...attrs })),
+    area: (up, low, attrs = {}) => svg.appendChild(S("path", { d: path(up) + path([...low].reverse()).replace("M", "L") + "Z", fill: "var(--L2)", "fill-opacity": .35, ...attrs })),
+    label: (px, py, text, attrs = {}) => svg.appendChild(S("text", { x: px, y: py, class: "halo", ...attrs }, text))
+  };
+}
+/* shared:js:end */
+
+/* ---------- 1. 資料與純函式 ---------- */
+const BASE = [
+  { id: 1, n: "寫定欄位與狀態", s: "契約", h: 2, d: [] },
+  { id: 2, n: "規則檢查", s: "規則", h: 3, d: [1] },
+  { id: 3, n: "資料庫存取", s: "存檔", h: 3, d: [1] },
+  { id: 4, n: "回報表單", s: "表單", h: 4, d: [1] },
+  { id: 5, n: "清單與狀態畫面", s: "清單", h: 3, d: [1] },
+  { id: 6, n: "資料介面 API", s: "介面", h: 4, d: [2, 3] },
+  { id: 7, n: "逾時通知", s: "通知", h: 2, d: [1] },
+  { id: 8, n: "畫面接上介面", s: "接線", h: 3, d: [4, 5, 6] },
+  { id: 9, n: "照驗收條件測一遍", s: "驗收", h: 2, d: [7, 8] }
+];
+const WHO = ["甲", "乙", "丙", "丁"];
+const copy = ts => ts.map(t => ({ ...t, d: [...t.d] }));
+const byId = ts => Object.fromEntries(ts.map(t => [t.id, t]));
+const total = ts => ts.reduce((s, t) => s + t.h, 0);
+
+// 找一圈互相等待的任務；沒有就回傳 null。回傳 [a, b, c]：a 等 b、b 等 c、c 等 a
+function findLoop(ts) {
+  const m = byId(ts), state = {}, path = [];
+  const go = i => {
+    if (state[i] === 2) return null;
+    if (state[i] === 1) return path.slice(path.indexOf(i));
+    state[i] = 1; path.push(i);
+    for (const p of m[i].d) { const c = go(p); if (c) return c; }
+    path.pop(); state[i] = 2; return null;
+  };
+  for (const t of ts) { const c = go(t.id); if (c) return c; }
+  return null;
+}
+// 人手無限時：最早開始 es、最晚開始 ls、餘裕 slack、後面還拖多長 tail、關鍵路徑長度 len
+function cpm(ts) {
+  const m = byId(ts), es = {}, tail = {};
+  const E = i => es[i] ?? (es[i] = Math.max(0, ...m[i].d.map(p => E(p) + m[p].h)));
+  const T = i => tail[i] ?? (tail[i] = m[i].h + Math.max(0, ...ts.filter(t => t.d.includes(i)).map(t => T(t.id))));
+  ts.forEach(t => { E(t.id); T(t.id); });
+  const len = Math.max(...ts.map(t => tail[t.id])), slack = {};
+  ts.forEach(t => { slack[t.id] = len - tail[t.id] - es[t.id]; });
+  return { es, tail, slack, len };
+}
+function schedule(ts, w) {
+  const { tail } = cpm(ts), at = {}, free = Array(w).fill(0), end = {};
+  let now = 0;
+  while (Object.keys(at).length < ts.length) {
+    const ready = ts.filter(t => !at[t.id] && t.d.every(p => end[p] <= now)).sort((a, b) => tail[b.id] - tail[a.id] || a.id - b.id);
+    for (const t of ready) {
+      const k = free.findIndex(x => x <= now);
+      if (k < 0) break;
+      at[t.id] = { start: now, end: now + t.h, who: k }; end[t.id] = free[k] = now + t.h;
+    }
+    now = Math.min(...Object.values(end).filter(x => x > now));
+  }
+  return { at, span: Math.max(...Object.values(end)) };
+}
+const lower = (ts, w) => Math.max(cpm(ts).len, total(ts) / w);
+const num = x => Number.isInteger(x) ? String(x) : x.toFixed(1);
+
+/* ---------- 2. 畫面 ---------- */
+let ts = copy(BASE), w = 2, sel = 6, mode = "task", last = null, seenW = new Set([2]), seenLoop = false;
+const T = i => ts.find(t => t.id === i), tn = i => "T" + i + " " + T(i).s;
+
+function stuckBy(loop) {                          // 圈裡的，加上直接或間接在等它們的
+  const s = new Set(loop); let grew = true;
+  while (grew) { grew = false; ts.forEach(t => { if (!s.has(t.id) && t.d.some(p => s.has(p))) { s.add(t.id); grew = true; } }); }
+  return s;
+}
+function draw() {
+  const svg = $("#gantt"), W = Math.round($("#fig").clientWidth); if (!W) return;
+  const mob = W < 520, loop = findLoop(ts), byWho = mode === "who" && !loop;
+  const rows = byWho ? w : 9, top = 26, rh = mob ? (byWho ? 60 : 46) : byWho ? clamp(330 / w, 82, 130) : clamp((innerHeight - 178) / 9, 36, 56), H = top + rh * rows + 26;
+  const stuck = loop ? stuckBy(loop) : new Set(), live = ts.filter(t => !stuck.has(t.id)).map(t => ({ ...t }));
+  const c = loop ? null : cpm(ts), plan = live.length ? schedule(live, w) : { at: {}, span: 0 }, span = plan.span, lb = loop ? 0 : lower(ts, w);
+  const x0 = byWho ? 40 : mob ? 4 : 176, x1 = W - (mob ? 54 : 74), max = Math.max(total(ts), 10), X = h => x0 + h / max * (x1 - x0);
+  svg.replaceChildren(); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.style.height = H + "px";
+  const step = max > 60 ? 20 : max > 34 ? 10 : 5, bottom = top + rh * rows;
+  const back = S("g"), marks = S("g"), front = S("g"); svg.append(back);
+  // 列
+  const draw1 = (g, t, y) => {
+    const a = plan.at[t.id], hot = c && c.slack[t.id] === 0, bh = byWho ? 34 : mob ? 19 : Math.min(26, rh - 12), by = byWho ? y + (rh - bh) / 2 : mob ? y + 23 : y + (rh - bh) / 2, ty = by + bh / 2 + 5;
+    if (!a) { g.append(S("text", { x: mob ? 8 : x0 + 6, y: ty, style: "fill:var(--warn)" }, loop.includes(t.id) ? "✗ 在圈裡，誰都不能先開始" : "被前面卡住")); return; }
+    const ready = c ? Math.max(0, ...t.d.map(p => plan.at[p].end)) : a.start;
+    if (!byWho && a.start > ready) g.append(S("line", { x1: X(ready), x2: X(a.start) - 2, y1: by + bh / 2, y2: by + bh / 2, stroke: "var(--axis)", "stroke-width": 2, "stroke-dasharray": "5 4" }));
+    const bw = X(a.end) - X(a.start) - 2;
+    const bar = S("rect", { x: X(a.start) + 1, y: by, width: Math.max(2, bw), height: bh, rx: 5, fill: hot ? "var(--accent)" : "var(--L4)", "data-bar": t.id });
+    if (byWho && t.id === sel) { bar.setAttribute("stroke", "var(--text)"); bar.setAttribute("stroke-width", 3); }
+    g.append(bar);
+    const full = byWho ? `T${t.id} ${t.s}` : `${WHO[a.who]} ${t.h} 小時`, wide = s => [...s].reduce((n, ch) => n + (ch.charCodeAt(0) > 255 ? 14.4 : 8.6), 0) + 8;
+    if (wide(full) <= bw) g.append(S("text", { x: X(a.start) + bw / 2 + 1, y: ty, "text-anchor": "middle", class: "in" }, full));
+    else if (byWho) { if (wide("T" + t.id) <= bw + 6) g.append(S("text", { x: X(a.start) + bw / 2 + 1, y: ty, "text-anchor": "middle", class: "in" }, "T" + t.id)); }
+    else {
+      const right = X(a.end) + 6 + wide(full) < W;
+      g.append(S("text", { x: right ? X(a.end) + 5 : X(a.start) - 5, y: ty, "text-anchor": right ? "start" : "end", class: "out halo" }, full));
+    }
+  };
+  if (byWho) for (let k = 0; k < w; k++) {
+    const y = top + k * rh, g = S("g", { class: "row" });
+    g.append(S("line", { x1: x0, x2: X(span), y1: y + rh / 2, y2: y + rh / 2, stroke: "var(--line)", "stroke-width": 2 }));
+    g.append(S("text", { x: 8, y: y + rh / 2 + 5, class: "name" }, WHO[k])); front.append(g);
+    ts.filter(t => plan.at[t.id].who === k).forEach(t => { const b = S("g", { "data-id": t.id }); draw1(b, t, y); front.append(b); });
+  }
+  else ts.forEach((t, i) => {
+    const y = top + i * rh, g = S("g", { class: "row" + (t.id === sel ? " on" : ""), "data-id": t.id });
+    const bg = S("g", { class: g.getAttribute("class"), "data-id": t.id }); bg.append(S("rect", { class: "bg", x: 0, y: y + 1, width: W, height: rh - 2, rx: 8 })); back.append(bg);
+    g.append(S("text", { class: "name", x: 8, y: mob ? y + 17 : y + rh / 2 + 5 }, `T${t.id} ${t.n}`));
+    draw1(g, t, y); front.append(g);
+  });
+  for (let h = 0; h <= max; h += step) {
+    back.append(S("line", { x1: X(h), x2: X(h), y1: top, y2: bottom, stroke: "var(--line)", "stroke-width": 1 }));
+    back.append(S("text", { x: X(h), y: bottom + 19, "text-anchor": h || !mob ? "middle" : "start" }, h ? String(h) : "0"));
+  }
+  back.append(S("text", { x: W, y: bottom + 19, "text-anchor": "end" }, "小時"));
+  svg.append(marks, front);                      // 直線在列底色之上、文字與長條之下
+  if (!loop) {
+    const same = Math.abs(span - lb) < 1e-9, L = (x, col, dash) => marks.append(S("line", { x1: x, x2: x, y1: top - 4, y2: bottom, stroke: col, "stroke-width": 2, "pointer-events": "none", ...(dash ? { "stroke-dasharray": "3 4" } : {}) }));
+    if (!same) { L(X(lb), "var(--dim)", true); svg.append(S("text", { x: X(lb) + 4, y: 15, "text-anchor": "end" }, `下限 ${num(lb)}`)); }
+    L(X(span), "var(--text)");
+    const late = X(span) + 60 > W || same;
+    svg.append(S("text", { x: X(span) + (same ? 4 : -4), y: 15, "text-anchor": same ? "end" : "start", style: "fill:var(--text);font-weight:700" }, same ? `完工 ${span}＝下限` : `完工 ${span}`));
+  }
+  svg.setAttribute("aria-label", loop ? "任務互相等待，排不出來" : `甘特圖：${w} 人做，${span} 小時完工。關鍵路徑 ${ts.filter(t => c.slack[t.id] === 0).map(t => "T" + t.id).join("、")}`);
+  $("#legend").innerHTML = loop ? `<span>紅字的任務排不進去</span>` : `<span><i style="background:var(--accent)"></i>關鍵路徑</span><span><i style="background:var(--L4)"></i>可以晚一點</span>` +
+    (byWho ? `<span>閒著共 ${w * span - total(ts)} 小時</span>` : `<span><i class="wait"></i>能做了，但沒人手</span>`);
+  $("#mode").textContent = byWho ? "改看每個任務" : "改看每個人"; $("#mode").hidden = !!loop;
+}
+function render() {
+  const loop = findLoop(ts), t = T(sel);
+  $("#fine").hidden = !!loop; $("#loop").hidden = !loop;
+  if (loop) {
+    seenLoop = true;
+    $("#loopText").textContent = loop.map((i, k) => `${tn(i)} 要等 ${tn(loop[(k + 1) % loop.length])}`).join("，") + "。繞了一圈，沒有人能先開始。";
+    $("#undo").hidden = !last; if (last) $("#undo").textContent = `拿掉「T${last[0]} 要等 T${last[1]}」`;
+  } else {
+    const sp = schedule(ts, w).span, len = cpm(ts).len, all = total(ts), lb = lower(ts, w);
+    $("#fin").textContent = sp;
+    $("#why").textContent = `總工時 ${all}，關鍵路徑 ${len}。${w} 人的理論下限 ${num(lb)}：${len} 和 ${all}÷${w}＝${num(all / w)}，取大的。`;
+  }
+  $("#seg").innerHTML = [1, 2, 3, 4].map(k => `<button type="button" data-w="${k}" aria-pressed="${k === w}">${k} 人<span>${loop ? "—" : schedule(ts, k).span + " 小時"}</span></button>`).join("");
+  $("#task").innerHTML = ts.map(x => `<option value="${x.id}"${x.id === sel ? " selected" : ""}>T${x.id} ${x.n}</option>`).join("");
+  H.set(t.h);
+  $("#deps").innerHTML = ts.filter(x => x.id !== sel).map(x => `<button class="dep" type="button" data-dep="${x.id}" aria-pressed="${t.d.includes(x.id)}">T${x.id} ${x.s}</button>`).join("");
+  $("#dock b").textContent = loop ? "排不出來：有人在互相等" : `${w} 人，${schedule(ts, w).span} 小時完工`;
+  $("#dock span:last-child").textContent = loop ? $("#loopText").textContent.slice(0, 40) : `關鍵路徑 ${cpm(ts).len}，理論下限 ${num(lower(ts, w))}`;
+  draw(); upd();
+}
+const refocus = s => { const e = $(s); e && e.focus({ preventScroll: true }); };
+const upd = tries($("#tries"), [
+  { t: "把 1 人到 4 人都按過一次。從幾個人開始，再加人也不會更快？", done: () => seenW.size === 4 },
+  { t: "選 3 人，把 T7 從 2 小時加到 4 小時；再把 T6 加 2 小時。哪一個會拖到完工？", done: () => w === 3 && T(7).h === 4 && T(6).h === 6 },
+  { t: "選 T1，讓它也要等 T9。看看互相等待長什麼樣子，再拿掉。", done: () => seenLoop && !findLoop(ts) }
+]);
+const H = bindRange("h", v => v + " 小時", v => { T(sel).h = v; render(); });
+$("#seg").addEventListener("click", e => { const b = e.target.closest("[data-w]"); if (!b) return; w = +b.dataset.w; seenW.add(w); render(); refocus(`[data-w="${w}"]`); say($("#dock b").textContent); });
+$("#task").addEventListener("change", e => { sel = +e.target.value; render(); });
+$("#gantt").addEventListener("click", e => { const g = e.target.closest("[data-id]"); if (g) { sel = +g.dataset.id; render(); } });
+$("#deps").addEventListener("click", e => {
+  const b = e.target.closest("[data-dep]"); if (!b) return;
+  const i = +b.dataset.dep, t = T(sel), had = t.d.includes(i);
+  t.d = had ? t.d.filter(x => x !== i) : [...t.d, i].sort((a, b) => a - b); last = had ? null : [sel, i];
+  render(); refocus(`[data-dep="${i}"]`); say($("#dock b").textContent);
+});
+$("#undo").addEventListener("click", () => { if (last) { const t = T(last[0]); t.d = t.d.filter(x => x !== last[1]); last = null; } render(); refocus("#task"); });
+$("#mode").addEventListener("click", () => { mode = mode === "task" ? "who" : "task"; draw(); });
+$("#reset").addEventListener("click", () => { ts = copy(BASE); w = 2; sel = 6; last = null; mode = "task"; render(); });
+$("#dock").addEventListener("click", () => $("#res").scrollIntoView({ block: "start" }));
+new IntersectionObserver(es => { $("#dock").hidden = es[0].isIntersecting; }, { threshold: .3 }).observe($("#res"));
+render(); onSize($("#fig"), draw); addEventListener("resize", draw);
+
+/* ---------- 3. 自我測試：want 由 Python（另寫的排程與窮舉搜尋）得出 ---------- */
+window.__selftest = () => {
+  const mod = ch => copy(BASE).map(t => ({ ...t, h: ch[t.id] ?? t.h })), sp = (x, k) => schedule(x, k).span, C = cpm(BASE);
+  const loopy = copy(BASE); loopy[0].d = [9];
+  return [
+    check("總工時", total(BASE), 26), check("關鍵路徑", C.len, 14),
+    check("1 到 4 人完工", [1, 2, 3, 4].map(k => sp(BASE, k)), [26, 17, 14, 14]),
+    check("1 到 4 人下限", [1, 2, 3, 4].map(k => lower(BASE, k)), [26, 14, 14, 14]),
+    check("最早開始", Object.values(C.es), [0, 2, 2, 2, 2, 5, 2, 9, 12]),
+    check("餘裕", Object.values(C.slack), [0, 0, 0, 3, 4, 0, 8, 0, 0]),
+    check("2 人的開始時間", BASE.map(t => schedule(BASE, 2).at[t.id].start), [0, 2, 2, 5, 9, 5, 9, 12, 15]),
+    check("T7 加到 4", [1, 2, 3, 4].map(k => sp(mod({ 7: 4 }), k)), [28, 17, 14, 14]),
+    check("T6 加到 6", [1, 2, 3, 4].map(k => sp(mod({ 6: 6 }), k)), [28, 17, 16, 16]),
+    check("規則不是最佳的例子：T7＝8、2 人", sp(mod({ 7: 8 }), 2), 21),
+    check("預設沒有圈", findLoop(BASE), null),
+    check("T1 等 T9 成圈，包含兩者", [1, 9].every(i => findLoop(loopy).includes(i)), true)
+  ];
+};
+</script>
+</body>
+</html>

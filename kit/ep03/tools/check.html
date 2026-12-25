@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>回報資料檢查器</title>
+<!-- 離線單檔：檔案只在你的瀏覽器裡讀取，不會上傳。只支援本課用到的 JSON Schema 關鍵字。 -->
+<style>
+  :root { --ink:#14261f; --soft:#52655b; --paper:#eef2ea; --card:#fff; --line:#cbd6cc; --green:#1f5a47; --orange:#b5470b; --red:#a3230f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:17px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif; }
+  main { max-width:900px; margin:0 auto; padding:24px 20px 48px; }
+  h1 { font-size:26px; margin:0; } h2 { font-size:20px; margin:28px 0 8px; } p { margin:6px 0; }
+  .row { display:flex; gap:8px 12px; flex-wrap:wrap; align-items:center; margin:12px 0; }
+  textarea { width:100%; min-height:200px; padding:12px; font:15px/1.6 ui-monospace,Menlo,Consolas,monospace; border:1px solid #7f9187; border-radius:6px; }
+  input[type=file] { font:inherit; min-height:46px; padding:8px 0; width:100%; max-width:420px; }
+  button { min-height:46px; padding:8px 22px; font:inherit; font-weight:700; color:#fff; background:var(--orange); border:0; border-radius:6px; cursor:pointer; }
+  button.plain { background:none; color:var(--green); border:1px solid var(--green); }
+  :focus-visible { outline:3px solid #2b7fff; outline-offset:2px; }
+  details { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:4px 16px; }
+  summary { min-height:46px; display:flex; align-items:center; cursor:pointer; font-weight:700; }
+  .item { overflow-wrap:anywhere; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 18px; margin:10px 0; }
+  .item.bad { border-color:var(--red); } .item b.ok { color:var(--green); } .item b.no, .err { color:var(--red); font-weight:700; }
+  .item ul { margin:6px 0 0; padding-left:22px; } .soft { color:var(--soft); font-size:15px; } .sum { font-size:20px; font-weight:700; }
+  code { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.92em; overflow-wrap:anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <h1>回報資料檢查器</h1>
+  <p>選擇 reports_sample.json，或把內容貼進來，就會告訴你哪一筆、哪一欄不符合規則。</p>
+  <div class="row"><label for="file"><b>選擇資料檔</b></label><input type="file" id="file" accept=".json,.txt"></div>
+  <label for="text"><b>或貼上內容</b></label>
+  <textarea id="text" spellcheck="false" placeholder='[ { "id": "R-0001", … } ]'></textarea>
+  <div class="row"><button id="go" type="button">檢查</button><button id="save" type="button" class="plain">存成檔案</button><span class="soft" id="saved" role="status"></span></div>
+  <details>
+    <summary>換成我自己的規則檔（選用）</summary>
+    <p>沒有選的時候，用內建規則，和第 3 集的 report.schema.json 相同。</p>
+    <div class="row"><label for="sfile"><b>選擇規則檔</b></label><input type="file" id="sfile" accept=".json,.txt"><button id="sreset" type="button" class="plain">換回內建規則</button></div>
+  </details>
+  <p class="soft" id="using">目前使用：內建規則</p>
+  <div id="out" role="status" aria-live="polite"></div>
+</main>
+<script>
+const BUILTIN = {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "回報",
+  "description": "現場回報站的一筆回報。欄位意思見 docs/domain.md。",
+  "type": "object",
+  "required": ["id", "title", "place", "category", "severity", "status", "reporter", "assignee", "evidence", "created_at", "updated_at"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "title": "編號", "type": "string", "pattern": "^R-[0-9]{4}$" },
+    "title": { "title": "標題", "type": "string", "minLength": 4, "maxLength": 60 },
+    "place": { "title": "位置", "type": "string", "minLength": 2, "maxLength": 40 },
+    "category": { "title": "類別", "enum": ["light", "leak", "device", "environment", "other"] },
+    "severity": { "title": "緊急程度", "type": "integer", "minimum": 1, "maximum": 3 },
+    "status": { "title": "狀態", "enum": ["new", "assigned", "doing", "done", "rejected"] },
+    "reporter": { "title": "回報人", "description": "暱稱，不收電話與地址", "type": "string", "minLength": 1, "maxLength": 20 },
+    "assignee": { "title": "處理人", "type": ["string", "null"], "minLength": 1 },
+    "evidence": {
+      "title": "證據",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type", "value", "at"],
+        "additionalProperties": false,
+        "properties": {
+          "type": { "title": "證據種類", "enum": ["photo", "note"] },
+          "value": { "title": "證據內容", "type": "string", "minLength": 1 },
+          "at": { "title": "證據時間", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$" }
+        }
+      }
+    },
+    "created_at": { "title": "建立時間", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$" },
+    "updated_at": { "title": "更新時間", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$" }
+  },
+  "allOf": [
+    {
+      "description": "已分派、處理中、已結案的回報，一定要有處理人",
+      "if": { "required": ["status"], "properties": { "status": { "enum": ["assigned", "doing", "done"] } } },
+      "then": { "properties": { "assignee": { "title": "處理人", "type": "string" } } }
+    },
+    {
+      "description": "已結案的回報，至少要有一筆證據",
+      "if": { "required": ["status"], "properties": { "status": { "const": "done" } } },
+      "then": { "properties": { "evidence": { "title": "證據", "minItems": 1 } } }
+    }
+  ]
+};
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; };
+
+/* ---------- 規則檢查：把 JSON Schema 的關鍵字一個一個比對 ---------- */
+const KNOWN = ["$schema", "$id", "$comment", "title", "description", "examples", "default", "format", "type", "enum", "const", "minLength", "maxLength", "pattern", "minimum", "maximum", "minItems", "maxItems", "items", "required", "properties", "additionalProperties", "allOf", "if", "then", "else"];
+const TYPE = { string: "文字", integer: "整數", number: "數字", boolean: "true 或 false", array: "清單 [ ]", object: "物件 { }", null: "null（空的）" };
+const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v);
+const typeOf = v => v === null ? "null" : Array.isArray(v) ? "array" : typeof v === "number" ? (Number.isInteger(v) ? "integer" : "number") : typeof v;
+const isType = (v, t) => typeOf(v) === t || (t === "number" && typeOf(v) === "integer");
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const brief = v => { const s = JSON.stringify(v); return s.length > 40 ? s.slice(0, 40) + "…" : s; };
+
+// 回傳錯誤清單，每筆是 { path, msg }；空清單代表通過
+function validate(v, s, path = "", label = "") {
+  if (s === true || s === undefined) return [];
+  if (s === false) return [{ path, msg: "這裡不應該有資料" }];
+  const errs = [], zh = s.title || (s.description && s.description.length <= 12 ? s.description : "") || BUILTIN.properties[path]?.title, name = zh && path ? `${zh}（${path}）` : path || label || "這筆資料", add = msg => errs.push({ path, msg: `${name}${msg}` });
+  if (s.type !== undefined) {
+    const types = [].concat(s.type);
+    if (!types.some(t => isType(v, t))) { add(`要是${types.map(t => TYPE[t] || t).join("或")}，現在是${TYPE[typeOf(v)]}${v === null ? "" : " " + brief(v)}${typeof v === "string" && types.some(t => t === "integer" || t === "number") && v.trim() !== "" && !isNaN(v) ? "。數字外面不要加引號" : ""}`); return errs; }
+  }
+  if (s.enum && !s.enum.some(x => same(x, v))) add(`只能是 ${s.enum.map(x => JSON.stringify(x)).join("、")}，現在是 ${brief(v)}`);
+  if ("const" in s && !same(s.const, v)) add(`一定要是 ${brief(s.const)}，現在是 ${brief(v)}`);
+  if (typeof v === "string") {
+    const n = [...v].length;
+    if (n < s.minLength) add(`至少要 ${s.minLength} 個字，現在是 ${n} 個字`);
+    if (n > s.maxLength) add(`最多 ${s.maxLength} 個字，現在是 ${n} 個字`);
+    if (s.pattern && !new RegExp(s.pattern, "u").test(v)) add(`的格式不對，現在是 ${brief(v)}，要符合 ${s.pattern}`);
+  }
+  if (typeof v === "number") {
+    if (v < s.minimum) add(`不能小於 ${s.minimum}，現在是 ${v}`);
+    if (v > s.maximum) add(`不能大於 ${s.maximum}，現在是 ${v}`);
+  }
+  if (Array.isArray(v)) {
+    if (v.length < s.minItems) add(`至少要 ${s.minItems} 筆，現在是 ${v.length} 筆`);
+    if (v.length > s.maxItems) add(`最多 ${s.maxItems} 筆，現在是 ${v.length} 筆`);
+    if (s.items !== undefined) v.forEach((x, i) => errs.push(...validate(x, s.items, `${path}[${i + 1}]`)));
+  }
+  if (isObj(v)) {
+    const props = s.properties || {}, at = k => path ? `${path}.${k}` : k;
+    for (const k of s.required || []) if (!Object.hasOwn(v, k)) errs.push({ path: at(k), msg: `少了「${props[k]?.title || k}」這一欄（${at(k)}）` });
+    for (const k in v) {
+      if (Object.hasOwn(props, k)) errs.push(...validate(v[k], props[k], at(k)));
+      else if (s.additionalProperties === false) errs.push({ path: at(k), msg: `多了一欄「${k}」，規則裡沒有這個名字` });
+      else if (isObj(s.additionalProperties)) errs.push(...validate(v[k], s.additionalProperties, at(k)));
+    }
+  }
+  const reason = (list, why) => list.map(e => ({ ...e, msg: e.msg + (why ? `。原因：${why}` : "") }));
+  for (const sub of s.allOf || []) errs.push(...reason(validate(v, sub, path, label), sub.description));
+  if (s.if !== undefined) errs.push(...validate(v, validate(v, s.if).length === 0 ? s.then : s.else, path, label));
+  return errs;
+}
+// 找出這個工具不認得的關鍵字，誠實告訴使用者「這條沒檢查」
+function unknown(s, found = new Set()) {
+  if (!isObj(s)) return found;
+  for (const k in s) if (!KNOWN.includes(k)) found.add(k);
+  Object.values(s.properties || {}).forEach(x => unknown(x, found));
+  (s.allOf || []).forEach(x => unknown(x, found));
+  for (const k of ["items", "additionalProperties", "if", "then", "else"]) unknown(s[k], found);
+  return found;
+}
+
+/* ---------- 讀 JSON：讀不懂時，指出第幾行、可能是什麼原因 ---------- */
+function locate(t) {
+  let i = 0;
+  const fail = why => { throw { pos: i, why }; };
+  const ws = () => { while (/[ \t\r\n]/.test(t[i] || "")) i++; };
+  const hint = want => {
+    const c = t[i];
+    if (c === undefined) fail(`檔案在這裡就結束了，還少${want}。可能沒有複製完整`);
+    if ("“”„‘’「」".includes(c)) fail(`這裡用到「${c}」，請改成半形的直引號 "`);
+    if (c === "'") fail(`這裡用到單引號 '，JSON 只能用雙引號 "`);
+    if ("，：｛｝［］".includes(c)) fail(`這裡用到全形的「${c}」，請改成半形`);
+    if (c === "\u3000" || c === "\u00A0") fail("這裡有一個看不見的特殊空白，請刪掉後重新打空白鍵");
+    fail(`這裡應該要有${want}，卻看到「${c}」`);
+  };
+  const str = () => {
+    if (t[i] !== '"') hint('雙引號 "');
+    i++;
+    while (t[i] !== '"') {
+      if (t[i] === undefined || t[i] === "\n") fail('這一行的文字少了結尾的雙引號 "');
+      i += t[i] === "\\" ? 2 : 1;
+    }
+    i++;
+  };
+  const list = (close, one, noun) => {
+    i++; ws(); if (t[i] === close) { i++; return; }
+    for (;;) {
+      one(); ws();
+      if (t[i] === close) { i++; return; }
+      if (t[i] !== ",") hint(`逗號 , 或結尾的 ${close}`);
+      const comma = i; i++; ws();
+      if (t[i] === close) { i = comma; fail(`最後一${noun}後面多了一個逗號，請刪掉`); }
+    }
+  };
+  const val = () => {
+    ws();
+    if (t[i] === '"') return str();
+    if (t[i] === "{") return list("}", () => { ws(); str(); ws(); if (t[i] !== ":") hint("冒號 :"); i++; val(); }, "欄");
+    if (t[i] === "[") return list("]", val, "筆");
+    const m = /^(true|false|null|-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?)(?![\w.])/.exec(t.slice(i, i + 40));
+    if (m) { i += m[0].length; return; }
+    if (/[A-Za-z\u4e00-\u9fff]/.test(t[i] || "")) fail('文字要用雙引號 " 包起來');
+    hint("一個值");
+  };
+  try { val(); ws(); if (i < t.length) fail("內容在前面就已經結束了，這裡多出了東西。多筆資料要放在同一個 [ ] 裡，用逗號隔開"); return null; }
+  catch (e) { if (e.why) return { line: t.slice(0, e.pos).split("\n").length, why: e.why }; throw e; }
+}
+function parse(text) {
+  const t = text.replace(/^\uFEFF+/, "");
+  if (!t.trim()) return { error: "還沒有內容。請選擇檔案，或把內容貼進上面的框。" };
+  if (/^\s*(\{\\rtf|<)/.test(t)) return { error: "這不是 JSON，比較像格式文字或網頁檔。請用純文字格式重新存檔。" };
+  try { return { value: JSON.parse(t) }; }
+  catch (e) { const p = locate(t); return { error: p ? `讀不懂這份 JSON。第 ${p.line} 行：${p.why}。` : `讀不懂這份 JSON：${e.message}` }; }
+}
+
+/* ---------- 畫面 ---------- */
+let schema = BUILTIN;
+function check(text, sch) {
+  const p = parse(text);
+  if (p.error) return { error: p.error, rows: [] };
+  const list = Array.isArray(p.value) ? p.value : [p.value];
+  try { return { rows: list.map((v, i) => ({ name: isObj(v) && typeof v.id === "string" ? v.id : `第 ${i + 1} 筆`, title: isObj(v) && typeof v.title === "string" ? v.title : "", errs: validate(v, sch) })) }; }
+  catch (e) { return { error: `規則檔裡有寫錯的地方，沒辦法檢查：${e.message}`, rows: [] }; }
+}
+function render() {
+  const r = check($("text").value, schema), out = $("out");
+  if (r.error) { out.replaceChildren(el("p", r.error, "err")); return; }
+  if (!r.rows.length) { out.replaceChildren(el("p", "這份清單是空的，沒有資料可以檢查。", "err")); return; }
+  const bad = r.rows.filter(x => x.errs.length), total = bad.reduce((n, x) => n + x.errs.length, 0), nodes = [el("p", `${r.rows.length} 筆資料：${r.rows.length - bad.length} 筆通過、${bad.length} 筆有錯，共 ${total} 個錯誤。`, "sum")];
+  const all = [...unknown(schema)], un = all.filter(k => k !== "x-transitions");
+  if (all.includes("x-transitions")) nodes.push(el("p", "規則檔裡有狀態轉換（x-transitions）。要比較改變前後才能檢查，這個工具一次只看一筆，所以沒有檢查。", "soft"));
+  if (un.length) nodes.push(el("p", `注意：規則檔裡的 ${un.join("、")} 這個工具不認得，所以沒有檢查。`, "err"));
+  for (const x of r.rows) {
+    const d = el("div", "", x.errs.length ? "item bad" : "item");
+    d.append(el("b", x.errs.length ? "✗ 有錯 " : "✓ 通過 ", x.errs.length ? "no" : "ok"), el("span", `${x.name} ${x.title}`));
+    if (x.errs.length) { const ul = document.createElement("ul"); x.errs.forEach(e => ul.append(el("li", e.msg + "。"))); d.append(ul); }
+    nodes.push(d);
+  }
+  out.replaceChildren(...nodes);
+}
+$("go").addEventListener("click", render);
+$("save").addEventListener("click", () => {        // 把框裡的內容下載成檔案；讀不懂的 JSON 不存，免得把壞檔帶到下一步
+  render(); const p = parse($("text").value);
+  if (p.error) { $("saved").textContent = "還沒存檔，先修好下面說的問題。"; return; }
+  const a = el("a", ""); a.href = URL.createObjectURL(new Blob([$("text").value], { type: "application/json" })); a.download = "reports_fixed.json"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000); $("saved").textContent = "已下載 reports_fixed.json，請移到 data 資料夾。";
+});
+$("text").addEventListener("input", () => { $("saved").textContent = ""; });
+$("file").addEventListener("change", async e => { const f = e.target.files[0]; if (!f) return; $("text").value = await f.text(); render(); e.target.value = ""; });
+$("sfile").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const p = parse(await f.text()); e.target.value = "";
+  if (p.error || !isObj(p.value)) { $("out").replaceChildren(el("p", "規則檔有問題，仍使用原本的規則。" + (p.error || "規則檔最外層要是 { }。"), "err")); return; }
+  schema = p.value; $("using").textContent = `目前使用：${f.name}`; if ($("text").value.trim()) render();
+});
+$("sreset").addEventListener("click", () => { schema = BUILTIN; $("using").textContent = "目前使用：內建規則"; if ($("text").value.trim()) render(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+[
+  {
+    "id": "R-0001",
+    "title": "三樓走廊燈一直閃",
+    "place": "三樓東側走廊",
+    "category": "light",
+    "severity": 2,
+    "status": "new",
+    "reporter": "小安",
+    "assignee": null,
+    "evidence": [],
+    "created_at": "2026-12-21T09:00:00+08:00",
+    "updated_at": "2026-12-21T10:30:00+08:00"
+  },
+  {
+    "id": "R-0002",
+    "title": "地下室天花板滴水",
+    "place": "地下一樓機車區",
+    "category": "leak",
+    "severity": 3,
+    "status": "doing",
+    "reporter": "阿哲",
+    "assignee": "水電維修",
+    "evidence": [],
+    "created_at": "2026-12-22T09:00:00+08:00",
+    "updated_at": "2026-12-22T10:30:00+08:00"
+  },
+  {
+    "id": "R-0003",
+    "title": "飲水機不出熱水",
+    "place": "二樓茶水間",
+    "category": "device",
+    "severity": 1,
+    "status": "done",
+    "reporter": "小魚",
+    "assignee": "水電維修",
+    "evidence": [
+      { "type": "note", "value": "修復照片", "at": "2026-12-23T10:20:00+08:00" }
+    ],
+    "created_at": "2026-12-23T09:00:00+08:00",
+    "updated_at": "2026-12-23T10:30:00+08:00"
+  },
+  {
+    "id": "R-0004",
+    "title": "後門積水會滑倒",
+    "place": "一樓後門",
+    "category": "environment",
+    "severity": 5,
+    "status": "assigned",
+    "reporter": "阿寶",
+    "assignee": "水電維修",
+    "evidence": [],
+    "created_at": "2026-12-24T09:00:00+08:00",
+    "updated_at": "2026-12-24T10:30:00+08:00"
+  },
+  {
+    "id": "R-0005",
+    "title": "電梯按鈕沒反應",
+    "place": "北棟電梯",
+    "category": "device",
+    "severity": 2,
+    "status": "done",
+    "reporter": "小晴",
+    "assignee": "水電維修",
+    "evidence": [],
+    "created_at": "2026-12-25T09:00:00+08:00",
+    "updated_at": "2026-12-25T10:30:00+08:00"
+  }
+]

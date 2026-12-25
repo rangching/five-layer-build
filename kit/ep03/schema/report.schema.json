@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "回報",
+  "description": "現場回報站的一筆回報。欄位意思見 docs/domain.md。",
+  "type": "object",
+  "required": ["id", "title", "place", "category", "severity", "status", "reporter", "assignee", "evidence", "created_at", "updated_at"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "title": "編號", "type": "string", "pattern": "^R-[0-9]{4}$" },
+    "title": { "title": "標題", "type": "string", "minLength": 4, "maxLength": 60 },
+    "place": { "title": "位置", "type": "string", "minLength": 2, "maxLength": 40 },
+    "category": { "title": "類別", "enum": ["light", "leak", "device", "environment", "other"] },
+    "severity": { "title": "緊急程度", "type": "integer", "minimum": 1, "maximum": 3 },
+    "status": { "title": "狀態", "enum": ["new", "assigned", "doing", "done", "rejected"] },
+    "reporter": { "title": "回報人", "description": "暱稱，不收電話與地址", "type": "string", "minLength": 1, "maxLength": 20 },
+    "assignee": { "title": "處理人", "type": ["string", "null"], "minLength": 1 },
+    "evidence": {
+      "title": "證據",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type", "value", "at"],
+        "additionalProperties": false,
+        "properties": {
+          "type": { "title": "證據種類", "enum": ["photo", "note"] },
+          "value": { "title": "證據內容", "type": "string", "minLength": 1 },
+          "at": { "title": "證據時間", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$" }
+        }
+      }
+    },
+    "created_at": { "title": "建立時間", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$" },
+    "updated_at": { "title": "更新時間", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$" }
+  },
+  "allOf": [
+    {
+      "description": "已分派、處理中、已結案的回報，一定要有處理人",
+      "if": { "required": ["status"], "properties": { "status": { "enum": ["assigned", "doing", "done"] } } },
+      "then": { "properties": { "assignee": { "title": "處理人", "type": "string" } } }
+    },
+    {
+      "description": "已結案的回報，至少要有一筆證據",
+      "if": { "required": ["status"], "properties": { "status": { "const": "done" } } },
+      "then": { "properties": { "evidence": { "title": "證據", "minItems": 1 } } }
+    }
+  ]
+}

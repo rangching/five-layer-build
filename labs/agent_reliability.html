@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>代理人可靠度模擬｜五層建造學</title>
+<style>
+/* shared:css:start */
+:root{
+  --bg:#0C1A16;--surface:#13261F;--surface2:#1A3229;--line:#2B463B;--axis:#7D9A8C;
+  --text:#EEF1E4;--dim:#A9BBAF;--accent:#FF8A3D;--ok:#8FD19E;--warn:#FF8E80;
+  --L1:#1F5A47;--L2:#2F7A60;--L3:#4F9E80;--L4:#86C5A6;--L5:#C9E8D3;
+  --ease:cubic-bezier(.22,1,.36,1);color-scheme:dark
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ol,ul{margin:0}
+h1{font-size:24px;line-height:1.35;font-weight:700;text-wrap:balance}
+h2{font-size:16px;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,label{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.page{max-width:1280px;margin:0 auto;padding:14px 24px 40px}
+.small{font-size:14px;line-height:1.6}
+.dim{color:var(--dim)}
+sup,sub{font-size:14px;line-height:0}
+.num{font-variant-numeric:tabular-nums}
+.big{font-size:36px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.ok{color:var(--ok)} .warn{color:var(--warn)} .hot{color:var(--accent)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:4px 28px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.head>div:first-child{padding-bottom:10px;flex:1 1 420px}
+.head p{color:var(--dim);max-width:44em}
+.tabs{display:flex}
+.tabs button{min-height:46px;padding:0 16px;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;color:var(--dim);font-weight:600;white-space:nowrap}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+.stage svg{display:block;width:100%}
+.tint{background:var(--surface);border-radius:10px;padding:16px}
+.sec{border-top:1px solid var(--line);margin-top:24px;padding-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:20px 40px}
+.sec h2{margin-bottom:6px}
+.sec p+p{margin-top:8px}
+
+.btn{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--axis)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+select,input[type=number],input[type=text]{min-height:44px;background:var(--surface2);border:1px solid var(--axis);border-radius:8px;padding:0 10px}
+
+.range{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline}
+.range output{font-weight:700;font-variant-numeric:tabular-nums}
+.range input{grid-column:1/-1;width:100%;height:44px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+.range input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--accent) var(--p,50%),var(--line) var(--p,50%))}
+.range input::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+.range input::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent)}
+.range input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--text);border:4px solid var(--accent)}
+.range input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--text);border:4px solid var(--accent)}
+
+.tries{list-style:none;padding:0}
+.tries li{position:relative;padding:4px 0 4px 32px}
+.tries li::before{content:"";position:absolute;left:2px;top:9px;width:18px;height:18px;border:2px solid var(--axis);border-radius:5px}
+.tries li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:var(--bg);font-size:14px;line-height:15px;text-align:center;font-weight:700}
+.tries li.done{color:var(--dim)}
+
+svg text{font-size:14px;fill:var(--dim);font-family:inherit}
+svg .halo{paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+
+@media (max-width:760px){
+  .page{padding:12px 16px 32px}
+  .stage,.sec{grid-template-columns:minmax(0,1fr)}
+  .stage{gap:16px}
+  .head>div:first-child{flex-basis:100%}
+  .tabs{width:100%}
+  .tabs button{flex:1;padding:0 6px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+/* shared:css:end */
+@media (min-width:761px){.stage{grid-template-columns:minmax(0,1fr) 352px}}
+#ctl{display:grid;grid-template-columns:1fr 1fr;gap:2px 20px}
+.res{display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-items:baseline;border-left:4px solid var(--accent);padding-left:12px;margin-bottom:8px}
+.res .big{min-width:3.6em}
+.res.mid{border-left-color:var(--warn)}
+.res.low{border-left-color:var(--axis)}
+.res.mid .n,.res.low .n{font-size:24px;font-weight:700;line-height:1.35;min-width:5.4em;font-variant-numeric:tabular-nums}
+.sim{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:8px}
+.bars{display:grid;grid-template-columns:auto 1fr auto;gap:5px 10px;align-items:center;margin:8px 0 10px}
+.bars i{display:block;height:16px;border-radius:0 4px 4px 0;transform-origin:left;background:var(--axis)}
+.bars b{text-align:right;font-variant-numeric:tabular-nums}
+#win{font-size:24px;font-weight:700;line-height:1.35}
+@media (max-width:760px){
+  .right{display:contents}.top{order:1}.fig{order:2}.slot{order:3}.sim{order:4}
+  .res{margin-bottom:4px}
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="head">
+    <div><h1 id="h1"></h1><p id="task"></p></div>
+    <div class="tabs" role="tablist" aria-label="兩個練習">
+      <button role="tab" aria-controls="steps">步數與三種結局</button>
+      <button role="tab" aria-controls="versus">換模型還是加檢查</button>
+    </div>
+  </header>
+
+  <section id="steps" role="tabpanel" aria-label="步數與三種結局">
+    <div class="stage">
+      <div class="fig"><svg id="f1" role="img"></svg></div>
+      <div class="right">
+        <div class="top">
+          <div class="res"><span class="big hot" id="s0"></span><span>每一步都對</span></div>
+          <div class="res mid"><span class="n warn" id="s1"></span><span>錯了沒人發現</span></div>
+          <div class="res low"><span class="n" id="s2"></span><span>抓到錯，停下來找人</span></div>
+        </div>
+        <div class="slot"></div>
+        <div class="sim"><p class="small dim num" id="simt"></p><button type="button" class="btn" id="again">再跑一次</button></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div><h2>試試看</h2><ol id="try1"></ol></div>
+      <div><h2>怎麼算的</h2>
+        <p>先看一步。做錯而且被抓到，才有機會重做，機率是 r＝(1−p)×c。第 1 次做、第 2 次做……輪到的機率依序是 1、r、r²，一路到 r<sup>k</sup>，加起來叫 G。</p>
+        <p>最後做對：S＝p×G。錯了沒抓到：(1−p)(1−c)×G。重做用完、最後一次仍被抓到：H＝r<sup>k+1</sup>。三個加起來剛好是 1。</p>
+        <p>再看 n 步。全部做對是 S<sup>n</sup>；中途停下來是 1−(1−H)<sup>n</sup>；剩下的 (1−H)<sup>n</sup>−S<sup>n</sup>，就是錯了卻一路帶到最後。</p>
+        <p class="num" id="work"></p></div>
+      <div class="asm"><h2>這個算法的四個假設</h2>
+        <p>每一步、每一次重做互相獨立。檢查不會把對的當成錯。每一步都要對，沒抓到的錯不會自己變好。每一步的 p 和 c 都一樣。</p>
+        <p class="dim">真實工作常常不符合。例如 AI 用同一個誤解重做三次，三次都會錯，實際結果就比這裡差。</p></div>
+      <div><h2>圖上的圓點</h2>
+        <p>圓點不是用公式畫的。程式照規則真的走 10,000 趟：每一步擲一次骰子決定對錯，錯了再擲一次決定抓不抓得到。圓點落在線上，表示兩種算法得到一樣的結果。</p></div>
+    </div>
+  </section>
+
+  <section id="versus" role="tabpanel" aria-label="換模型還是加檢查" hidden>
+    <div class="stage">
+      <div class="fig"><svg id="f2" role="img"></svg></div>
+      <div class="right">
+        <div class="top"><p id="win"></p><p class="small" id="why"></p><div class="bars" id="bars"></div></div>
+        <div class="slot"></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div><h2>試試看</h2><ol id="try2"></ol></div>
+      <div><h2>怎麼算的</h2>
+        <p>換模型：單步成功率從 p 變成 p₂。加檢查與重做：單步成功率從 p 變成 S（算法在「步數與三種結局」）。兩個數字直接比，大的贏。</p>
+        <p>橘線就是 S。所以新模型的 p₂ 要超過橘線，才比加檢查有效。n 步的結果是把單步成功率連乘 n 次，大的連乘還是大，所以<b>步數不會改變誰贏，只會改變差多少</b>。</p>
+        <p class="num" id="cost"></p>
+        <p class="dim">假設和前一頁相同。這裡只比「全部做對的機會」，沒有比價錢與速度。p、p₂、c 要用你自己的考題量出來，不能用猜的。</p></div>
+    </div>
+  </section>
+</main>
+<a class="back" href="../index.html#u13/lab" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;color:var(--L5)">← 回第 13 集</a><script>if (self !== top) document.querySelector(".back").remove();</script>
+<div id="ctl">
+  <div class="range"><label for="p">每步做對 p</label><output for="p"></output><input type="range" id="p" min="0.5" max="0.99" step="0.01" value="0.9"></div>
+  <div class="range"><label for="n">步數 n</label><output for="n"></output><input type="range" id="n" min="1" max="30" step="1" value="10"></div>
+  <div class="range"><label for="c">檢查抓到錯 c</label><output for="c"></output><input type="range" id="c" min="0" max="1" step="0.05" value="0.8"></div>
+  <div class="range"><label for="k">最多重做 k</label><output for="k"></output><input type="range" id="k" min="0" max="5" step="1" value="2"></div>
+  <div class="range" id="p2w"><label for="p2">換模型後 p₂</label><output for="p2"></output><input type="range" id="p2" min="0.5" max="0.99" step="0.01" value="0.95"></div>
+</div>
+<script>
+/* shared:js:start */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function pct(x, d = 1) {
+  if (x >= 1) return "100％";
+  if (x <= 0) return "0％";
+  const lo = Math.pow(10, -d), v = x * 100;
+  if (v < lo) return "<" + lo.toFixed(d) + "％";
+  if (v > 100 - lo) return ">" + (100 - lo).toFixed(d) + "％";
+  return v.toFixed(d) + "％";
+}
+function S(tag, attrs = {}, text) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+}
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function check(name, got, want, tol = 0) {
+  const ok = typeof want === "number" && typeof got === "number" ? Math.abs(got - want) <= tol : JSON.stringify(got) === JSON.stringify(want);
+  return { name, got, want, ok };
+}
+function say(text) {
+  let el = $("#say");
+  if (!el) { el = document.createElement("div"); el.id = "say"; el.className = "sr"; el.setAttribute("aria-live", "polite"); document.body.append(el); }
+  el.textContent = text;
+}
+function onSize(el, fn) {
+  let w = 0;
+  new ResizeObserver(() => { const n = Math.round(el.clientWidth); if (n && n !== w) { w = n; requestAnimationFrame(() => fn(n)); } }).observe(el);
+}
+// <div class="range"><label for="p">…</label><output for="p"></output><input type="range" id="p" …></div>
+function bindRange(id, fmt, fn) {
+  const i = document.getElementById(id), o = $(`output[for="${id}"]`);
+  const show = () => {
+    const v = +i.value; o.textContent = fmt(v); i.setAttribute("aria-valuetext", fmt(v));
+    i.style.setProperty("--p", ((v - i.min) / (i.max - i.min) * 100) + "%");
+  };
+  i.addEventListener("input", () => { show(); fn(+i.value); });
+  show();
+  return { get: () => +i.value, set: v => { i.value = v; show(); } };
+}
+// <div class="tabs" role="tablist" aria-label="…"><button role="tab" aria-controls="面板 id">…</button></div>
+function tabs(root, fn = () => {}) {
+  const bs = $$("[role=tab]", root);
+  const pick = (b, focus) => {
+    bs.forEach(x => {
+      const on = x === b; x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1;
+      document.getElementById(x.getAttribute("aria-controls")).hidden = !on;
+    });
+    if (focus) b.focus();
+    fn(b.getAttribute("aria-controls"));
+  };
+  bs.forEach((b, i) => {
+    b.type = "button"; b.addEventListener("click", () => pick(b));
+    b.addEventListener("keydown", e => {
+      const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: bs.length - 1 }[e.key];
+      if (j != null) { e.preventDefault(); pick(bs[(j + bs.length) % bs.length], true); }
+    });
+  });
+  pick(bs[0]);
+  return { go: id => pick(bs.find(b => b.getAttribute("aria-controls") === id)) };
+}
+// list：[{t: "任務文字", done: () => 布林}]；完成後保持打勾
+function tries(el, list) {
+  el.classList.add("tries");
+  el.innerHTML = list.map(x => `<li><span>${esc(x.t)}</span><span class="sr"></span></li>`).join("");
+  return () => list.forEach((x, i) => {
+    const li = el.children[i];
+    if (!li.classList.contains("done") && x.done()) { li.classList.add("done"); li.lastChild.textContent = "（完成）"; }
+  });
+}
+async function copyText(area, btn) {
+  const old = btn.dataset.label || (btn.dataset.label = btn.textContent);
+  let ok = false;
+  try { await navigator.clipboard.writeText(area.value); ok = true; }
+  catch (e) { area.focus(); area.select(); try { ok = document.execCommand("copy"); } catch (e2) { ok = false; } }
+  btn.textContent = ok ? "已複製" : "已選取，請按 Ctrl／⌘＋C";
+  say(btn.textContent); setTimeout(() => { btn.textContent = old; }, 1800);
+}
+// opt：{w, h, x:[小,大], y:[小,大], xt:[刻度], yt:[刻度], fx, fy, xl:"橫軸名", pad:{l,r,t,b}}
+function chart(svg, opt) {
+  const { w, h, x, y, xt, yt, fx = String, fy = String, xl = "" } = opt, p = { l: 48, r: 14, t: 14, b: 46, ...opt.pad };
+  svg.replaceChildren(); svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.style.height = h + "px";
+  const X = v => p.l + (v - x[0]) / (x[1] - x[0]) * (w - p.l - p.r), Y = v => h - p.b - (v - y[0]) / (y[1] - y[0]) * (h - p.t - p.b);
+  yt.forEach(v => {
+    svg.append(S("line", { x1: p.l, x2: w - p.r, y1: Y(v), y2: Y(v), stroke: "var(--line)", "stroke-width": 1 }));
+    svg.append(S("text", { x: p.l - 8, y: Y(v) + 5, "text-anchor": "end" }, fy(v)));
+  });
+  xt.forEach(v => svg.append(S("text", { x: X(v), y: h - p.b + 20, "text-anchor": "middle" }, fx(v))));
+  if (xl) svg.append(S("text", { x: (p.l + w - p.r) / 2, y: h - 5, "text-anchor": "middle" }, xl));
+  const path = pts => pts.map(([a, b], i) => (i ? "L" : "M") + X(a).toFixed(1) + " " + Y(b).toFixed(1)).join("");
+  return {
+    X, Y,
+    line: (pts, attrs = {}) => svg.appendChild(S("path", { d: path(pts), fill: "none", stroke: "var(--accent)", "stroke-width": 3, "stroke-linejoin": "round", ...attrs })),
+    area: (up, low, attrs = {}) => svg.appendChild(S("path", { d: path(up) + path([...low].reverse()).replace("M", "L") + "Z", fill: "var(--L2)", "fill-opacity": .35, ...attrs })),
+    label: (px, py, text, attrs = {}) => svg.appendChild(S("text", { x: px, y: py, class: "halo", ...attrs }, text))
+  };
+}
+/* shared:js:end */
+
+/* ---------- 1. 純函式 ---------- */
+// 一步的三種結局：ok 做對、bad 錯了沒抓到、halt 重做用完仍被抓到；tries 平均做幾次
+function step(p, c, k) {
+  const r = (1 - p) * c; let G = 0;
+  for (let i = 0; i <= k; i++) G += Math.pow(r, i);
+  return { ok: p * G, bad: (1 - p) * (1 - c) * G, halt: Math.pow(r, k + 1), tries: G };
+}
+function run(n, p, c, k) {
+  const s = step(p, c, k), ok = Math.pow(s.ok, n), go = Math.pow(1 - s.halt, n);
+  return { ok, bad: go - ok, halt: 1 - go };
+}
+// 照規則真的走一遍，不用上面的公式；回傳每個步數的三種比例
+const RUNS = 10000, NMAX = 30;
+function simulate(p, c, k, seed, runs = RUNS) {
+  const rnd = rng(seed), ok = Array(NMAX + 1).fill(0), bad = Array(NMAX + 1).fill(0);
+  for (let t = 0; t < runs; t++) {
+    let wrong = false;
+    for (let i = 1; i <= NMAX; i++) {
+      let left = k, stop = false;
+      for (;;) {
+        if (rnd() < p) break;                          // 做對
+        if (rnd() >= c) { wrong = true; break; }       // 錯了，檢查沒發現，帶著錯往下走
+        if (left-- === 0) { stop = true; break; }      // 抓到了，但重做次數用完
+      }
+      if (stop) break;
+      (wrong ? bad : ok)[i]++;
+    }
+  }
+  return { ok: ok.map(x => x / runs), bad: bad.map(x => x / runs) };
+}
+const winner = (p, p2, c, k) => { const s = step(p, c, k).ok; return Math.abs(s - p2) < 5e-4 ? "tie" : s > p2 ? "check" : "model"; };
+
+/* ---------- 2. 畫面 ---------- */
+let p = .9, n = 10, c = .8, k = 2, p2 = .95, seed = 13, tab = "steps", memo = {};
+const seen = {}, xs = Array.from({ length: NMAX }, (_, i) => i + 1);
+const figH = w => w < 480 ? 272 : clamp(innerHeight - 170, 380, 540);
+const sim = () => { const key = [p, c, k, seed].join(); if (memo.key !== key) memo = { key, v: simulate(p, c, k, seed) }; return memo.v; };
+
+function draw1() {
+  const svg = $("#f1"), w = svg.parentElement.clientWidth; if (!w) return;
+  const ch = chart(svg, { w, h: figH(w), x: [1, NMAX], y: [0, 1], xt: [1, 5, 10, 15, 20, 25, 30], yt: [0, .25, .5, .75, 1], fy: v => v * 100 + "％", xl: "步數 n", pad: { t: 16, r: 18 } });
+  const all = xs.map(i => run(i, p, c, k)), A = xs.map((i, j) => [i, all[j].ok]), B = xs.map((i, j) => [i, all[j].ok + all[j].bad]);
+  ch.area(A, xs.map(i => [i, 0]), { "fill-opacity": .4 });
+  ch.area(B, A, { fill: "var(--warn)", "fill-opacity": .2 });
+  ch.area(xs.map(i => [i, 1]), B, { fill: "var(--axis)", "fill-opacity": .32 });
+  svg.append(S("line", { x1: ch.X(n), x2: ch.X(n), y1: ch.Y(0), y2: ch.Y(1), stroke: "var(--text)", "stroke-width": 1, "stroke-dasharray": "3 4" }));
+  ch.line(xs.map(i => [i, Math.pow(p, i)]), { stroke: "var(--L5)", "stroke-width": 2, "stroke-dasharray": "8 5" });
+  ch.line(A);
+  const m = sim();
+  xs.filter(i => i === 1 || i % 5 === 0).forEach(i => svg.append(S("circle", { cx: ch.X(i), cy: ch.Y(m.ok[i]), r: 4.5, fill: "var(--bg)", stroke: "var(--text)", "stroke-width": 2, class: "dot" })));
+  const now = all[n - 1], a = now.ok, b = Math.pow(p, n);
+  svg.append(S("circle", { cx: ch.X(n), cy: ch.Y(a), r: 8, fill: "var(--accent)", stroke: "var(--bg)", "stroke-width": 2 }));
+  svg.append(S("circle", { cx: ch.X(n), cy: ch.Y(b), r: 6, fill: "var(--L5)", stroke: "var(--bg)", "stroke-width": 2 }));
+  // 兩個主要標籤：寫右邊放線上方，寫左邊放線下方
+  const left = n > 18, tx = ch.X(n) + (left ? -13 : 13), at = { "text-anchor": left ? "end" : "start", "font-weight": 700 }, lo = ch.Y(0) - 8;
+  let ya = clamp(ch.Y(a) + (left ? 25 : -10), 30, lo), yb = clamp(ch.Y(b) + (left ? 25 : -8), 30, lo);
+  if (Math.abs(a - b) < .002) ch.label(tx, ya, (w < 480 ? "都是 " : "有沒有檢查都是 ") + pct(a), { ...at, style: "fill:var(--accent)" });
+  else {
+    if (yb - ya < 22) { yb = Math.min(lo, ya + 22); ya = Math.min(ya, yb - 22); }
+    ch.label(tx, ya, `有檢查 ${pct(a)}`, { ...at, style: "fill:var(--accent)" });
+    ch.label(tx, yb, `不檢查 ${pct(b)}`, { ...at, style: "fill:var(--L5)" });
+  }
+  // 區塊名稱：夠高才寫，放在離標籤遠的一側
+  const zone = (up, low, s, st) => {
+    const js = (left ? [5, 6, 7, 8, 9, 10] : [26, 25, 24, 23, 22]).filter(j => Math.abs(j + 1 - n) > 3);
+    const j = js.find(j => ch.Y(low[j][1]) - ch.Y(up[j][1]) > 30); if (j == null) return;
+    const y = (ch.Y(low[j][1]) + ch.Y(up[j][1])) / 2 + 5, x = ch.X(j + 1), half = s.length * 7 + 6;
+    const l = left ? [ch.X(n) - 130, ch.X(n)] : [ch.X(n), ch.X(n) + 160];
+    if (x + half > w - 14 || x - half < 50 || (x + half > l[0] && x - half < l[1] && (Math.abs(y - ya) < 20 || Math.abs(y - yb) < 20))) return;
+    ch.label(x, y, s, { "text-anchor": "middle", class: "", style: `fill:${st};font-weight:700` });
+  };
+  zone(xs.map(i => [i, 1]), B, "停下來找人", "var(--text)"); zone(B, A, "錯了沒人發現", "var(--warn)"); zone(A, xs.map(i => [i, 0]), "全部做對", "var(--L5)");
+  svg.setAttribute("aria-label", `${n} 步時：全部做對 ${pct(now.ok)}，錯了沒人發現 ${pct(now.bad)}，停下來找人 ${pct(now.halt)}；完全不檢查時做對 ${pct(b)}`);
+}
+function draw2() {
+  const svg = $("#f2"), w = svg.parentElement.clientWidth; if (!w) return;
+  const y0 = Math.max(.4, Math.floor((p - .0501) * 20) / 20), span = 1 - y0, dt = span > .31 ? .1 : span > .16 ? .05 : .025;
+  const yt = []; for (let v = 1; v > y0 - 1e-9; v -= dt) yt.push(v);
+  const ch = chart(svg, { w, h: figH(w), x: [0, 1], y: [y0, 1], xt: [0, .25, .5, .75, 1], yt, fx: v => v * 100 + "％", fy: v => +(v * 100).toFixed(1) + "％", xl: "檢查抓到錯的比例 c", pad: { t: 30, r: 24, l: 56 } });
+  ch.label(4, 14, "單步成功率", { class: "" });
+  const cs = Array.from({ length: 51 }, (_, i) => i / 50), cur = cs.map(x => [x, step(p, x, k).ok]), s = step(p, c, k).ok;
+  ch.area(cs.map(x => [x, 1]), cur, { fill: "var(--axis)", "fill-opacity": .2 });
+  ch.area(cur, cs.map(x => [x, y0]), { "fill-opacity": .4 });
+  svg.append(S("line", { x1: ch.X(c), x2: ch.X(c), y1: ch.Y(y0), y2: ch.Y(1), stroke: "var(--text)", "stroke-width": 1, "stroke-dasharray": "3 4" }));
+  ch.line(cur);
+  const py = clamp(p2, y0, 1);
+  svg.append(S("circle", { cx: ch.X(c), cy: ch.Y(s), r: 8, fill: "var(--accent)", stroke: "var(--bg)", "stroke-width": 2 }));
+  svg.append(S("rect", { x: ch.X(c) - 7, y: ch.Y(py) - 7, width: 14, height: 14, fill: "var(--text)", stroke: "var(--bg)", "stroke-width": 2 }));
+  // 高的那個點，字寫在上方；低的寫在下方，兩個標籤不會互撞
+  const tx = clamp(ch.X(c), 134, w - 72), hi = s >= p2, far = [];
+  const tag = (y, up, text, color) => { const v = ch.Y(y) + (up ? -14 : 28); far.push(v); ch.label(tx, v, text, { "text-anchor": "middle", "font-weight": 700, style: "fill:" + color }); };
+  tag(s, hi, `加檢查 ${pct(s)}`, "var(--accent)"); tag(py, !hi, `換模型 ${pct(p2, 0)}`, "var(--text)");
+  const put = (l, r, x, y, t, an) => { if (!far.some(q => Math.abs(q - y) < 22) || r < tx - 56 || l > tx + 56) ch.label(x, y, t, { "text-anchor": an, class: "" }); };
+  const lx = ch.X(0) + 12, rx = ch.X(1) - 12;
+  put(lx, lx + 156, lx, 50, "這一區：換模型比較有效", "start");
+  put(rx - 156, rx, rx, ch.Y(y0) - 14, "這一區：加檢查比較有效", "end");
+  svg.setAttribute("aria-label", `檢查抓到錯的比例 ${pct(c, 0)}：加檢查後單步 ${pct(s)}，換模型後單步 ${pct(p2, 0)}`);
+}
+function render(talk) {
+  const r = run(n, p, c, k), s = step(p, c, k), wn = winner(p, p2, c, k), m = sim();
+  $("#s0").textContent = pct(r.ok); $("#s1").textContent = pct(r.bad); $("#s2").textContent = pct(r.halt);
+  $("#simt").innerHTML = `全部做對：公式 ${pct(r.ok)}<br>模擬 10,000 趟 <b id="simv">${pct(m.ok[n])}</b>`;
+  $("#work").textContent = `現在：r＝${((1 - p) * c).toFixed(3)}，單步 S＝${pct(s.ok, 2)}、沒抓到 ${pct(s.bad, 2)}、停下 ${pct(s.halt, 2)}；S 連乘 ${n} 次＝${pct(r.ok)}。`;
+  const rows = [["原本", Math.pow(p, n), ""], ["換模型", Math.pow(p2, n), "background:var(--text)"], ["加檢查", r.ok, "background:var(--accent)"], ["兩個都做", run(n, p2, c, k).ok, "background:var(--L4)"]];
+  $("#win").textContent = wn === "tie" ? "兩邊幾乎一樣" : wn === "check" ? "加檢查比較有效" : "換模型比較有效";
+  $("#why").innerHTML = `新模型每步要超過 <b class="hot num" id="need">${pct(s.ok)}</b>，才贏過加檢查。下面是 ${n} 步全部做對的機會：`;
+  $("#bars").innerHTML = rows.map(x => `<span class="small">${x[0]}</span><i style="${x[2]};transform:scaleX(${Math.max(.004, x[1]).toFixed(4)})"></i><b data-r="${x[0]}">${pct(x[1])}</b>`).join("");
+  $("#cost").textContent = `加檢查的代價：平均每步要做 ${s.tries.toFixed(2)} 次，每做一次就多檢查一次。`;
+  if (c === 0 && k > 0) seen.c0 = true;
+  if (k === 0 && c > 0) seen.k0 = true;
+  if (wn === "check") seen.w1 = true;
+  if (tab === "versus") { if (wn === "model" && c >= .75) seen.flip = true; if (Math.abs(c - .3) < .01) seen.c30 = true; }
+  tab === "steps" ? draw1() : draw2();
+  upd1(); upd2();
+}
+const upd1 = tries($("#try1"), [
+  { t: "把「檢查抓到錯」調到 0％。明明可以重做，為什麼橘線掉到虛線上？", done: () => seen.c0 },
+  { t: "把 c 調回 80％，把「最多重做」調到 0。做對的機會和不檢查一樣，那檢查還有什麼用？看紅色那塊。", done: () => seen.k0 },
+  { t: "按「再跑一次」換一組亂數，看圓點離橘線差多少。", done: () => seen.again }
+]);
+const upd2 = tries($("#try2"), [
+  { t: "只動 p₂，找出新模型要多準，才贏過現在的檢查。", done: () => seen.flip },
+  { t: "把檢查抓到錯的比例降到 30％。檢查很弱時，誰比較有效？", done: () => seen.c30 },
+  { t: "其他不動，把步數從 1 拉到 30。贏家有沒有換人？", done: () => seen.n30 }
+]);
+bindRange("p", v => pct(v, 0), v => { p = v; if (p2 < p) { p2 = p; r2.set(p2); } render(); });
+bindRange("n", v => v + " 步", v => { n = v; if (tab === "versus" && n === 30) seen.n30 = true; render(); });
+bindRange("c", v => pct(v, 0), v => { c = v; render(); });
+bindRange("k", v => v + " 次", v => { k = v; render(); });
+const r2 = bindRange("p2", v => pct(v, 0), v => { p2 = Math.max(v, p); if (p2 !== v) r2.set(p2); render(); });
+$("#again").addEventListener("click", () => { seed++; seen.again = true; render(); say(`換一組亂數，模擬得到 ${$("#simv").textContent}`); });
+
+/* ---------- 啟動 ---------- */
+const HEAD = { steps: ["連做好幾步，有多少機會全對？", "調整每步做對的機會、檢查和重做，看結果分成哪三種。"], versus: ["換更強的模型，還是加檢查？", "橘線是加檢查後的單步成功率。新模型在線的上面，換模型才划算。"] };
+tabs($(".tabs"), id => {
+  tab = id; $("#h1").textContent = HEAD[id][0]; $("#task").textContent = HEAD[id][1];
+  $("#" + id + " .slot").append($("#ctl")); $("#p2w").hidden = id !== "versus";   // 兩個分頁共用同一組滑桿
+  render();
+});
+onSize($("#steps .fig"), draw1); onSize($("#versus .fig"), draw2);
+
+/* ---------- 3. 自我測試：want 由 Python 另外算出（含 20 萬趟模擬對照） ---------- */
+window.__selftest = () => [
+  check("預設值一步做對", step(.9, .8, 2).ok, .97776, 1e-12),
+  check("預設值 10 步全對", run(10, .9, .8, 2).ok, 0.7985877863, 1e-9),
+  check("預設值 10 步錯了沒人發現", run(10, .9, .8, 2).bad, 0.1963039941, 1e-9),
+  check("預設值 10 步停下來", run(10, .9, .8, 2).halt, 0.0051082196, 1e-9),
+  check("全部抓得到就沒有默默錯", run(20, .95, 1, 1).bad, 0, 1e-12),
+  check("全部抓得到、重做 1 次、20 步", run(20, .95, 1, 1).ok, 0.9511698753, 1e-9),
+  check("不重做時停下來的比例", run(10, .9, .8, 0).halt, 0.5656115458, 1e-9),
+  check("抓不到錯，重做也沒用", run(10, .9, 0, 5).ok, 0.3486784401, 1e-9),
+  check("平均每步做幾次", step(.7, .9, 3).tries, 1.362583, 1e-9),
+  check("預設值：加檢查贏", winner(.9, .95, .8, 2), "check"),
+  check("抓錯率 30％：換模型贏", winner(.9, .95, .3, 2), "model"),
+  check("模擬與公式相差不到 1.5 個百分點（10 步全對）", simulate(.9, .8, 2, 13).ok[10], 0.798588, .015),
+  check("模擬與公式相差不到 1.5 個百分點（沒人發現）", simulate(.9, .8, 2, 13).bad[10], 0.196304, .015),
+  check("另一組設定的模擬（5 步）", simulate(.7, .9, 3, 13).ok[5], 0.789414, .015)
+];
+</script>
+</body>
+</html>

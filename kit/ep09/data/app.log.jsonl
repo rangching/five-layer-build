@@ -1,0 +1,107 @@
+{"ts": "2026-12-24T07:42:11.127+08:00", "trace_id": "T-2001", "event": "report.received", "level": "info", "span": "a", "report_id": "R-0110", "severity": 2, "client": "web-0.9.1", "created_at": "2026-12-24T07:42:10+08:00"}
+{"ts": "2026-12-24T07:42:11.132+08:00", "trace_id": "T-2001", "event": "rules.validated", "level": "info", "span": "b", "parent": "a", "ok": true}
+{"ts": "2026-12-24T07:42:11.159+08:00", "trace_id": "T-2001", "event": "report.saved", "level": "info", "span": "c", "parent": "a", "rows": 1}
+{"ts": "2026-12-24T07:42:11.180+08:00", "trace_id": "T-2001", "event": "overdue.checked", "level": "info", "span": "g", "parent": "a", "hours": 0.0, "limit": 24, "overdue": false}
+{"ts": "2026-12-24T07:42:11.187+08:00", "trace_id": "T-2001", "event": "list.shown", "level": "info", "span": "h", "parent": "a", "badge": "新回報"}
+{"ts": "2026-12-24T08:00:00.005+08:00", "trace_id": "T-2002", "event": "sweep.started", "level": "info", "span": "a", "open_reports": 2}
+{"ts": "2026-12-24T08:00:00.011+08:00", "trace_id": "T-2002", "event": "overdue.checked", "level": "info", "span": "b", "parent": "a", "report_id": "R-0104", "hours": 9.83, "limit": 4, "overdue": true}
+{"ts": "2026-12-24T08:00:00.016+08:00", "trace_id": "T-2002", "event": "overdue.checked", "level": "info", "span": "c", "parent": "a", "report_id": "R-0106", "hours": 15.5, "limit": 24, "overdue": false}
+{"ts": "2026-12-24T08:00:00.024+08:00", "trace_id": "T-2002", "event": "sweep.finished", "level": "info", "span": "d", "parent": "a", "marked": 1}
+{"ts": "2026-12-24T08:05:27.134+08:00", "trace_id": "T-2003", "event": "report.received", "level": "info", "span": "a", "report_id": "R-0111", "severity": 3, "client": "web-0.9.1", "created_at": "2026-12-24T08:05:26+08:00"}
+{"ts": "2026-12-24T08:05:27.140+08:00", "trace_id": "T-2003", "event": "rules.validated", "level": "info", "span": "b", "parent": "a", "ok": true}
+{"ts": "2026-12-24T08:05:27.167+08:00", "trace_id": "T-2003", "event": "report.saved", "level": "info", "span": "c", "parent": "a", "rows": 1}
+{"ts": "2026-12-24T08:05:27.176+08:00", "trace_id": "T-2003", "event": "photo.received", "level": "info", "span": "d", "parent": "a", "kb": 812}
+{"ts": "2026-12-24T08:05:31.176+08:00", "trace_id": "T-2003", "event": "photo.failed", "level": "error", "span": "e", "parent": "d", "reason": "timeout", "limit_ms": 4000, "attempt": 1}
+{"ts": "2026-12-24T08:05:31.386+08:00", "trace_id": "T-2003", "event": "photo.saved", "level": "info", "span": "f", "parent": "d", "attempt": 2}
+{"ts": "2026-12-24T08:05:31.398+08:00", "trace_id": "T-2003", "event": "overdue.checked", "level": "info", "span": "g", "parent": "a", "hours": 0.0, "limit": 4, "overdue": false}
+{"ts": "2026-12-24T08:05:31.405+08:00", "trace_id": "T-2003", "event": "list.shown", "level": "info", "span": "h", "parent": "a", "badge": "新回報"}
+{"ts": "2026-12-24T08:09:40.040+08:00", "trace_id": "T-2004", "event": "move.requested", "level": "info", "span": "a", "report_id": "R-0111", "from": "new", "to": "assigned"}
+{"ts": "2026-12-24T08:09:40.043+08:00", "trace_id": "T-2004", "event": "rules.checked", "level": "info", "span": "b", "parent": "a", "ok": true}
+{"ts": "2026-12-24T08:09:40.068+08:00", "trace_id": "T-2004", "event": "report.saved", "level": "info", "span": "c", "parent": "a", "rows": 1}
+{"ts": "2026-12-24T08:21:03.141+08:00", "trace_id": "T-2005", "event": "report.received", "level": "info", "span": "a", "report_id": "R-0112", "severity": 1, "client": "web-0.9.1", "created_at": "2026-12-24T08:21:02+08:00"}
+{"ts": "2026-12-24T08:21:03.145+08:00", "trace_id": "T-2005", "event": "rules.validated", "level": "info", "span": "b", "parent": "a", "ok": true}
+{"ts": "2026-12-24T08:21:03.175+08:00", "trace_id": "T-2005", "event": "report.saved", "level": "info", "span": "c", "parent": "a", "rows": 1}
+{"ts": "2026-12-24T08:21:03.184+08:00", "trace_id": "T-2005", "event": "photo.received", "level": "info", "span": "d", "parent": "a", "kb": 430}
+{"ts": "2026-12-24T08:21:03.534+08:00", "trace_id": "T-2005", "event": "photo.saved", "level": "info", "span": "e", "parent": "d", "attempt": 1}
+{"ts": "2026-12-24T08:21:03.546+08:00", "trace_id": "T-2005", "event": "overdue.checked", "level": "info", "span": "g", "parent": "a", "hours": 0.0, "limit": 72, "overdue": false}
+{"ts": "2026-12-24T08:21:03.553+08:00", "trace_id": "T-2005", "event": "list.shown", "level": "info", "span": "h", "parent": "a", "badge": "新回報"}
+{"ts": "2026-12-24T08:30:16.040+08:00", "trace_id": "T-2006", "event": "move.requested", "level": "info", "span": "a", "report_id": "R-0104", "from": "doing", "to": "done"}
+{"ts": "2026-12-24T08:30:16.043+08:00", "trace_id": "T-2006", "event": "rules.checked", "level": "warn", "span": "b", "parent": "a", "ok": false, "reason": "還沒有證據，不能結案"}
+{"ts": "2026-12-24T08:38:52.148+08:00", "trace_id": "T-2007", "event": "report.received", "level": "info", "span": "a", "report_id": "R-0113", "severity": 2, "client": "web-0.9.1", "created_at": "2026-12-24T08:38:51+08:00"}
+{"ts": "2026-12-24T08:38:52.153+08:00", "trace_id": "T-2007", "event": "rules.validated", "level": "info", "span": "b", "parent": "a", "ok": true}
+{"ts": "2026-12-24T08:38:52.183+08:00", "trace_id": "T-2007", "event": "report.saved", "level": "info", "span": "c", "parent": "a", "rows": 1}
+{"ts": "2026-12-24T08:38:52.204+08:00", "trace_id": "T-2007", "event": "overdue.checked", "level": "info", "span": "g", "parent": "a", "hours": 0.0, "limit": 24, "overdue": false}
+{"ts": "2026-12-24T08:38:52.211+08:00", "trace_id": "T-2007", "event": "list.shown", "level": "info", "span": "h", "parent": "a", "badge": "新回報"}
+{"ts": "2026-12-24T08:50:00.000+08:00", "trace_id": "T-2008", "event": "release.started", "level": "info", "span": "a", "version": "web-0.9.2", "changed": "送出表單"}
+{"ts": "2026-12-24T08:50:01.840+08:00", "trace_id": "T-2008", "event": "files.copied", "level": "info", "span": "b", "parent": "a", "files": 3}
+{"ts": "2026-12-24T08:50:02.105+08:00", "trace_id": "T-2008", "event": "release.finished", "level": "info", "span": "c", "parent": "a", "ok": true}
+{"ts": "2026-12-24T09:05:14.155+08:00", "trace_id": "T-2009", "event": "report.received", "level": "info", "span": "a", "report_id": "R-0114", "severity": 3, "client": "web-0.9.2", "created_at": "2026-12-24T01:05:13+08:00"}
+{"ts": "2026-12-24T09:05:14.161+08:00", "trace_id": "T-2009", "event": "rules.validated", "level": "info", "span": "b", "parent": "a", "ok": true}
+{"ts": "2026-12-24T09:05:14.191+08:00", "trace_id": "T-2009", "event": "report.saved", "level": "info", "span": "c", "parent": "a", "rows": 1}
+{"ts": "2026-12-24T09:05:14.200+08:00", "trace_id": "T-2009", "event": "photo.received", "level": "info", "span": "d", "parent": "a", "kb": 955}
+{"ts": "2026-12-24T09:05:18.200+08:00", "trace_id": "T-2009", "event": "photo.failed", "level": "error", "span": "e", "parent": "d", "reason": "timeout", "limit_ms": 4000, "attempt": 1}
+{"ts": "2026-12-24T09:05:18.410+08:00", "trace_id": "T-2009", "event": "photo.saved", "level": "info", "span": "f", "parent": "d", "attempt": 2}
+{"ts": "2026-12-24T09:05:18.422+08:00", "trace_id": "T-2009", "event": "overdue.checked", "level": "info", "span": "g", "parent": "a", "hours": 8.0, "limit": 4, "overdue": true}
+{"ts": "2026-12-24T09:05:18.429+08:00", "trace_id": "T-2009", "event": "list.shown", "level": "info", "span": "h", "parent": "a", "badge": "逾時"}
+{"ts": "2026-12-24T09:12:30.162+08:00", "trace_id": "T-2010", "event": "report.received", "level": "info", "span": "a", "report_id": "R-0115", "severity": 1, "client": "web-0.9.2", "created_at": "2026-12-24T01:12:29+08:00"}
+{"ts": "2026-12-24T09:12:30.166+08:00", "trace_id": "T-2010", "event": "rules.validated", "level": "info", "span": "b", "parent": "a", "ok": true}
+{"ts": "2026-12-24T09:12:30.199+08:00", "trace_id": "T-2010", "event": "report.saved", "level": "info", "span": "c", "parent": "a", "rows": 1}
+{"ts": "2026-12-24T09:12:30.220+08:00", "trace_id": "T-2010", "event": "overdue.checked", "level": "info", "span": "g", "parent": "a", "hours": 8.0, "limit": 72, "overdue": false}
+{"ts": "2026-12-24T09:12:30.227+08:00", "trace_id": "T-2010", "event": "list.shown", "level": "info", "span": "h", "parent": "a", "badge": "新回報"}
+{"ts": "2026-12-24T09:14:02.040+08:00", "trace_id": "T-2011", "event": "move.requested", "level": "info", "span": "a", "report_id": "R-0113", "from": "new", "to": "assigned"}
+{"ts": "2026-12-24T09:14:02.043+08:00", "trace_id": "T-2011", "event": "rules.checked", "level": "info", "span": "b", "parent": "a", "ok": true}
+{"ts": "2026-12-24T09:14:02.068+08:00", "trace_id": "T-2011", "event": "report.saved", "level": "info", "span": "c", "parent": "a", "rows": 1}
+{"ts": "2026-12-24T09:20:45.169+08:00", "trace_id": "T-2012", "event": "report.received", "level": "info", "span": "a", "report_id": "R-0116", "severity": 2, "client": "web-0.9.1", "created_at": "2026-12-24T09:20:44+08:00"}
+{"ts": "2026-12-24T09:20:45.174+08:00", "trace_id": "T-2012", "event": "rules.validated", "level": "info", "span": "b", "parent": "a", "ok": true}
+{"ts": "2026-12-24T09:20:45.207+08:00", "trace_id": "T-2012", "event": "report.saved", "level": "info", "span": "c", "parent": "a", "rows": 1}
+{"ts": "2026-12-24T09:20:45.216+08:00", "trace_id": "T-2012", "event": "photo.received", "level": "info", "span": "d", "parent": "a", "kb": 388}
+{"ts": "2026-12-24T09:20:45.566+08:00", "trace_id": "T-2012", "event": "photo.saved", "level": "info", "span": "e", "parent": "d", "attempt": 1}
+{"ts": "2026-12-24T09:20:45.578+08:00", "trace_id": "T-2012", "event": "overdue.checked", "level": "info", "span": "g", "parent": "a", "hours": 0.0, "limit": 24, "overdue": false}
+{"ts": "2026-12-24T09:20:45.585+08:00", "trace_id": "T-2012", "event": "list.shown", "level": "info", "span": "h", "parent": "a", "badge": "新回報"}
+{"ts": "2026-12-24T09:33:08.176+08:00", "trace_id": "T-2013", "event": "report.received", "level": "info", "span": "a", "report_id": "R-0117", "severity": 2, "client": "web-0.9.2", "created_at": "2026-12-24T01:33:07+08:00"}
+{"ts": "2026-12-24T09:33:08.182+08:00", "trace_id": "T-2013", "event": "rules.validated", "level": "info", "span": "b", "parent": "a", "ok": true}
+{"ts": "2026-12-24T09:33:08.215+08:00", "trace_id": "T-2013", "event": "report.saved", "level": "info", "span": "c", "parent": "a", "rows": 1}
+{"ts": "2026-12-24T09:33:08.224+08:00", "trace_id": "T-2013", "event": "photo.received", "level": "info", "span": "d", "parent": "a", "kb": 610}
+{"ts": "2026-12-24T09:33:08.574+08:00", "trace_id": "T-2013", "event": "photo.saved", "level": "info", "span": "e", "parent": "d", "attempt": 1}
+{"ts": "2026-12-24T09:33:08.586+08:00", "trace_id": "T-2013", "event": "overdue.checked", "level": "info", "span": "g", "parent": "a", "hours": 8.0, "limit": 24, "overdue": false}
+{"ts": "2026-12-24T09:33:08.593+08:00", "trace_id": "T-2013", "event": "list.shown", "level": "info", "span": "h", "parent": "a", "badge": "新回報"}
+{"ts": "2026-12-24T09:41:36.183+08:00", "trace_id": "T-2014", "event": "report.received", "level": "info", "span": "a", "report_id": "R-0118", "severity": 3, "client": "web-0.9.1", "created_at": "2026-12-24T09:41:35+08:00"}
+{"ts": "2026-12-24T09:41:36.187+08:00", "trace_id": "T-2014", "event": "rules.validated", "level": "info", "span": "b", "parent": "a", "ok": true}
+{"ts": "2026-12-24T09:41:36.214+08:00", "trace_id": "T-2014", "event": "report.saved", "level": "info", "span": "c", "parent": "a", "rows": 1}
+{"ts": "2026-12-24T09:41:36.235+08:00", "trace_id": "T-2014", "event": "overdue.checked", "level": "info", "span": "g", "parent": "a", "hours": 0.0, "limit": 4, "overdue": false}
+{"ts": "2026-12-24T09:41:36.242+08:00", "trace_id": "T-2014", "event": "list.shown", "level": "info", "span": "h", "parent": "a", "badge": "新回報"}
+{"ts": "2026-12-24T09:47:19.040+08:00", "trace_id": "T-2015", "event": "move.requested", "level": "info", "span": "a", "report_id": "R-0118", "from": "new", "to": "done"}
+{"ts": "2026-12-24T09:47:19.043+08:00", "trace_id": "T-2015", "event": "rules.checked", "level": "warn", "span": "b", "parent": "a", "ok": false, "reason": "「新回報」不能直接變成「已結案」"}
+{"ts": "2026-12-24T09:58:01.190+08:00", "trace_id": "T-2016", "event": "report.received", "level": "info", "span": "a", "report_id": "R-0119", "severity": 1, "client": "web-0.9.1", "created_at": "2026-12-24T09:58:00+08:00"}
+{"ts": "2026-12-24T09:58:01.195+08:00", "trace_id": "T-2016", "event": "rules.validated", "level": "info", "span": "b", "parent": "a", "ok": true}
+{"ts": "2026-12-24T09:58:01.222+08:00", "trace_id": "T-2016", "event": "report.saved", "level": "info", "span": "c", "parent": "a", "rows": 1}
+{"ts": "2026-12-24T09:58:01.231+08:00", "trace_id": "T-2016", "event": "photo.received", "level": "info", "span": "d", "parent": "a", "kb": 702}
+{"ts": "2026-12-24T09:58:05.231+08:00", "trace_id": "T-2016", "event": "photo.failed", "level": "error", "span": "e", "parent": "d", "reason": "timeout", "limit_ms": 4000, "attempt": 1}
+{"ts": "2026-12-24T09:58:05.441+08:00", "trace_id": "T-2016", "event": "photo.saved", "level": "info", "span": "f", "parent": "d", "attempt": 2}
+{"ts": "2026-12-24T09:58:05.453+08:00", "trace_id": "T-2016", "event": "overdue.checked", "level": "info", "span": "g", "parent": "a", "hours": 0.0, "limit": 72, "overdue": false}
+{"ts": "2026-12-24T09:58:05.460+08:00", "trace_id": "T-2016", "event": "list.shown", "level": "info", "span": "h", "parent": "a", "badge": "新回報"}
+{"ts": "2026-12-24T10:10:22.197+08:00", "trace_id": "T-2017", "event": "report.received", "level": "info", "span": "a", "report_id": "R-0120", "severity": 3, "client": "web-0.9.2", "created_at": "2026-12-24T02:10:21+08:00"}
+{"ts": "2026-12-24T10:10:22.203+08:00", "trace_id": "T-2017", "event": "rules.validated", "level": "info", "span": "b", "parent": "a", "ok": true}
+{"ts": "2026-12-24T10:10:22.230+08:00", "trace_id": "T-2017", "event": "report.saved", "level": "info", "span": "c", "parent": "a", "rows": 1}
+{"ts": "2026-12-24T10:10:22.251+08:00", "trace_id": "T-2017", "event": "overdue.checked", "level": "info", "span": "g", "parent": "a", "hours": 8.0, "limit": 4, "overdue": true}
+{"ts": "2026-12-24T10:10:22.258+08:00", "trace_id": "T-2017", "event": "list.shown", "level": "info", "span": "h", "parent": "a", "badge": "逾時"}
+{"ts": "2026-12-24T10:24:57.204+08:00", "trace_id": "T-2018", "event": "report.received", "level": "info", "span": "a", "report_id": "R-0121", "severity": 2, "client": "web-0.9.2", "created_at": "2026-12-24T02:24:56+08:00"}
+{"ts": "2026-12-24T10:24:57.208+08:00", "trace_id": "T-2018", "event": "rules.validated", "level": "info", "span": "b", "parent": "a", "ok": true}
+{"ts": "2026-12-24T10:24:57.238+08:00", "trace_id": "T-2018", "event": "report.saved", "level": "info", "span": "c", "parent": "a", "rows": 1}
+{"ts": "2026-12-24T10:24:57.247+08:00", "trace_id": "T-2018", "event": "photo.received", "level": "info", "span": "d", "parent": "a", "kb": 521}
+{"ts": "2026-12-24T10:24:57.597+08:00", "trace_id": "T-2018", "event": "photo.saved", "level": "info", "span": "e", "parent": "d", "attempt": 1}
+{"ts": "2026-12-24T10:24:57.609+08:00", "trace_id": "T-2018", "event": "overdue.checked", "level": "info", "span": "g", "parent": "a", "hours": 8.0, "limit": 24, "overdue": false}
+{"ts": "2026-12-24T10:24:57.616+08:00", "trace_id": "T-2018", "event": "list.shown", "level": "info", "span": "h", "parent": "a", "badge": "新回報"}
+{"ts": "2026-12-24T10:30:33.040+08:00", "trace_id": "T-2019", "event": "move.requested", "level": "info", "span": "a", "report_id": "R-0116", "from": "new", "to": "rejected"}
+{"ts": "2026-12-24T10:30:33.043+08:00", "trace_id": "T-2019", "event": "rules.checked", "level": "info", "span": "b", "parent": "a", "ok": true}
+{"ts": "2026-12-24T10:30:33.068+08:00", "trace_id": "T-2019", "event": "report.saved", "level": "info", "span": "c", "parent": "a", "rows": 1}
+{"ts": "2026-12-24T10:37:40.211+08:00", "trace_id": "T-2020", "event": "report.received", "level": "info", "span": "a", "report_id": "R-0122", "severity": 1, "client": "web-0.9.2", "created_at": "2026-12-24T02:37:39+08:00"}
+{"ts": "2026-12-24T10:37:40.216+08:00", "trace_id": "T-2020", "event": "rules.validated", "level": "info", "span": "b", "parent": "a", "ok": true}
+{"ts": "2026-12-24T10:37:40.246+08:00", "trace_id": "T-2020", "event": "report.saved", "level": "info", "span": "c", "parent": "a", "rows": 1}
+{"ts": "2026-12-24T10:37:40.267+08:00", "trace_id": "T-2020", "event": "overdue.checked", "level": "info", "span": "g", "parent": "a", "hours": 8.0, "limit": 72, "overdue": false}
+{"ts": "2026-12-24T10:37:40.274+08:00", "trace_id": "T-2020", "event": "list.shown", "level": "info", "span": "h", "parent": "a", "badge": "新回報"}
+{"ts": "2026-12-24T10:49:15.218+08:00", "trace_id": "T-2021", "event": "report.received", "level": "info", "span": "a", "report_id": "R-0123", "severity": 2, "client": "web-0.9.1", "created_at": "2026-12-24T10:49:14+08:00"}
+{"ts": "2026-12-24T10:49:15.224+08:00", "trace_id": "T-2021", "event": "rules.validated", "level": "info", "span": "b", "parent": "a", "ok": true}
+{"ts": "2026-12-24T10:49:15.254+08:00", "trace_id": "T-2021", "event": "report.saved", "level": "info", "span": "c", "parent": "a", "rows": 1}
+{"ts": "2026-12-24T10:49:15.275+08:00", "trace_id": "T-2021", "event": "overdue.checked", "level": "info", "span": "g", "parent": "a", "hours": 0.0, "limit": 24, "overdue": false}
+{"ts": "2026-12-24T10:49:15.282+08:00", "trace_id": "T-2021", "event": "list.shown", "level": "info", "span": "h", "parent": "a", "badge": "新回報"}

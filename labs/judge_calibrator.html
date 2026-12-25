@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 評審校準器｜五層建造學</title>
+<style>
+/* shared:css:start */
+:root{
+  --bg:#0C1A16;--surface:#13261F;--surface2:#1A3229;--line:#2B463B;--axis:#7D9A8C;
+  --text:#EEF1E4;--dim:#A9BBAF;--accent:#FF8A3D;--ok:#8FD19E;--warn:#FF8E80;
+  --L1:#1F5A47;--L2:#2F7A60;--L3:#4F9E80;--L4:#86C5A6;--L5:#C9E8D3;
+  --ease:cubic-bezier(.22,1,.36,1);color-scheme:dark
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ol,ul{margin:0}
+h1{font-size:24px;line-height:1.35;font-weight:700;text-wrap:balance}
+h2{font-size:16px;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,label{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.page{max-width:1280px;margin:0 auto;padding:14px 24px 40px}
+.small{font-size:14px;line-height:1.6}
+.dim{color:var(--dim)}
+sup,sub{font-size:14px;line-height:0}
+.num{font-variant-numeric:tabular-nums}
+.big{font-size:36px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.ok{color:var(--ok)} .warn{color:var(--warn)} .hot{color:var(--accent)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:4px 28px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.head>div:first-child{padding-bottom:10px;flex:1 1 420px}
+.head p{color:var(--dim);max-width:44em}
+.tabs{display:flex}
+.tabs button{min-height:46px;padding:0 16px;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;color:var(--dim);font-weight:600;white-space:nowrap}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+.stage svg{display:block;width:100%}
+.tint{background:var(--surface);border-radius:10px;padding:16px}
+.sec{border-top:1px solid var(--line);margin-top:24px;padding-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:20px 40px}
+.sec h2{margin-bottom:6px}
+.sec p+p{margin-top:8px}
+
+.btn{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--axis)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+select,input[type=number],input[type=text]{min-height:44px;background:var(--surface2);border:1px solid var(--axis);border-radius:8px;padding:0 10px}
+
+.range{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline}
+.range output{font-weight:700;font-variant-numeric:tabular-nums}
+.range input{grid-column:1/-1;width:100%;height:44px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+.range input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--accent) var(--p,50%),var(--line) var(--p,50%))}
+.range input::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+.range input::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent)}
+.range input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--text);border:4px solid var(--accent)}
+.range input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--text);border:4px solid var(--accent)}
+
+.tries{list-style:none;padding:0}
+.tries li{position:relative;padding:4px 0 4px 32px}
+.tries li::before{content:"";position:absolute;left:2px;top:9px;width:18px;height:18px;border:2px solid var(--axis);border-radius:5px}
+.tries li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:var(--bg);font-size:14px;line-height:15px;text-align:center;font-weight:700}
+.tries li.done{color:var(--dim)}
+
+svg text{font-size:14px;fill:var(--dim);font-family:inherit}
+svg .halo{paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+
+@media (max-width:760px){
+  .page{padding:12px 16px 32px}
+  .stage,.sec{grid-template-columns:minmax(0,1fr)}
+  .stage{gap:16px}
+  .head>div:first-child{flex-basis:100%}
+  .tabs{width:100%}
+  .tabs button{flex:1;padding:0 6px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+/* shared:css:end */
+@media (min-width:761px){.stage{grid-template-columns:minmax(0,1fr) 348px}}
+#plot{touch-action:pan-y;cursor:ew-resize}
+#plot .halo{stroke-width:4px}
+#plot text.t{fill:var(--text);font-size:16px;font-weight:700}
+#plot text.good{fill:var(--ok);font-weight:700}
+#plot text.bad{fill:var(--warn);font-weight:700}
+.top2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:8px}
+.top2>div{border-left:4px solid var(--axis);padding-left:12px}
+.top2>div.m{border-left-color:var(--warn)}
+.ci{display:grid;grid-template-columns:1fr auto;gap:0 10px;margin-bottom:8px;align-items:baseline}
+.ci b{font-variant-numeric:tabular-nums}
+.ci .bar{grid-column:1/-1;position:relative;height:18px}
+.ci .bar::before{content:"";position:absolute;left:0;right:0;top:8px;height:2px;background:var(--line)}
+.ci .bar i{position:absolute;top:5px;height:8px;border-radius:4px;background:var(--L3)}
+.ci .bar u{position:absolute;top:1px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:var(--text)}
+.seg{display:flex;gap:8px;margin-top:4px}
+.seg button{flex:1;min-height:42px;padding:0 6px;border:1px solid var(--line);border-radius:8px;background:none;font-size:14px;font-weight:600;white-space:nowrap}
+.seg button:hover{border-color:var(--axis)}
+.seg button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.three{display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-items:baseline;margin-bottom:6px}
+.three .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.5}
+#note{min-height:68px;margin-bottom:4px}
+.f{padding:8px 0;font-size:16px}
+#dock{display:none}
+@media (min-width:761px) and (max-height:640px){#calib .range input,#fix .range input{height:36px}.ci{margin-bottom:3px}}
+@media (max-width:760px){
+  .page{padding-bottom:84px}
+  .seg button{min-height:44px}
+  #calib .fig{order:1}#calib .right{order:2}
+  #dock{display:block;position:fixed;left:0;right:0;bottom:0;z-index:5;min-height:56px;padding:8px 16px;border:0;border-top:1px solid var(--axis);background:var(--surface2);text-align:left;font-size:14px;line-height:1.5}
+  #dock b{font-size:16px}#dock .go{float:right;text-decoration:underline;text-underline-offset:4px;line-height:24px}
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="head">
+    <div><h1 id="h1"></h1><p id="task"></p></div>
+    <div class="tabs" role="tablist" aria-label="兩個練習">
+      <button role="tab" aria-controls="calib">拖門檻看漏抓</button>
+      <button role="tab" aria-controls="fix">校正通過率</button>
+    </div>
+  </header>
+
+  <section id="calib" role="tabpanel" aria-label="拖門檻看漏抓">
+    <div class="stage">
+      <div class="fig"><svg id="plot" role="img"></svg></div>
+      <div class="right">
+        <div class="top2">
+          <div><p class="small">一致率（和人一樣）</p><p class="big" id="agree"></p></div>
+          <div class="m"><p class="small">不合格卻漏掉</p><p class="big warn" id="miss"></p></div>
+        </div>
+        <div id="cis"></div>
+        <div class="slot"></div>
+        <div class="seg" role="group" aria-label="快速設定門檻">
+          <button type="button" data-t="40">一致率陷阱</button><button type="button" data-t="64">兩邊都顧</button><button type="button" data-t="0">全部放行</button>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div><h2>試試看</h2><ol id="try1"></ol></div>
+      <div><h2>怎麼算的</h2>
+        <p>我們要抓的是不合格，所以把「不合格」當陽性。上圖的四格就是混淆矩陣。</p>
+        <p class="num" id="w1"></p>
+        <p>TPR（抓到率）＝抓到 ÷ 全部不合格。TNR（放行率）＝放行 ÷ 全部合格。一致率＝（抓到＋放行）÷ 50。合格的題目占大多數時，一致率很容易好看，所以要分開看 TPR 和 TNR。</p>
+        <p class="dim">別人的報告如果把「合格」當陽性，TPR 和 TNR 會剛好對調，先看清楚再比較。</p></div>
+      <div><h2>橫條是什麼</h2>
+        <p>橫條是 Wilson 95％ 區間：題數有限，真正的比例大概落在這一段。不合格只有 8 題，所以 TPR 那條特別長。</p></div>
+      <div><h2>資料從哪來</h2>
+        <p>50 題的人工標註與評審分數都是本課用固定亂數種子產生的<b>練習資料</b>，不是任何真實 AI 的成績。真的校準時，合格和不合格的標註題都要更多。</p></div>
+    </div>
+  </section>
+
+  <section id="fix" role="tabpanel" aria-label="校正通過率" hidden>
+    <div class="stage">
+      <div class="fig"><svg id="inv" role="img"></svg></div>
+      <div class="right">
+        <div class="three">
+          <span class="v" id="obs"></span><span class="small">評審放行的比例（新的 400 筆）</span>
+          <span class="big hot" id="est"></span><span>校正後的估計</span>
+          <span class="v ok" id="tru"></span><span class="small">真正合格的比例（練習才看得到）</span>
+        </div>
+        <p class="small" id="note"></p>
+        <div class="slot"></div>
+        <div class="range"><label for="th">真正合格的比例</label><output for="th"></output><input type="range" id="th" min="0.5" max="1" step="0.05" value="0.7"></div>
+        <div class="seg" role="group" aria-label="人工標註題數"><button type="button" data-m="1">標註 50 題</button><button type="button" data-m="4">200 題</button><button type="button" data-m="10">500 題</button></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div><h2>試試看</h2><ol id="try2"></ol></div>
+      <div><h2>怎麼算的</h2>
+        <p>評審放行的東西有兩種來源：真的合格而且放行，占 θ×TNR；其實不合格但漏掉，占 (1−θ)×(1−TPR)。θ 是真正合格的比例。</p>
+        <p>評審看到的通過率＝θ×TNR＋(1−θ)×(1−TPR)，也就是圖上的橘線。</p>
+        <p>把 θ 解出來（Rogan–Gladen 式）：θ＝（看到的通過率＋TPR−1）÷（TPR＋TNR−1）。</p>
+        <p class="num" id="w2"></p></div>
+      <div><h2>什麼時候不能用</h2>
+        <p>TPR＋TNR 不超過 1 時不能用：橘線是平的或反過來，評審的判斷和亂猜差不多，反推不回去。</p>
+        <p>只比 1 大一點點也很危險，誤差會被放大。算出來小於 0 或大於 100％，也代表這組數字不可靠。</p></div>
+      <div><h2>另外兩個前提</h2>
+        <p>新的這批要和標註題是同一類內容。題型變了，評審的 TPR、TNR 也會變，要重新標註。</p>
+        <p class="dim">估計範圍是把 TPR、TNR、放行比例各自的 95％ 區間兩端都代進公式，取最小和最大。這樣取比較保守。「200 題、500 題」假設各種比例不變，只是題數變多。</p></div>
+    </div>
+  </section>
+</main>
+<style>@media (max-width:760px){.back{margin-bottom:110px}}</style><a class="back" href="../index.html#u14/lab" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;color:var(--L5)">← 回第 14 集</a><script>if (self !== top) document.querySelector(".back").remove();</script>
+<div id="ctl"><div class="range"><label for="t">門檻：低於幾分判不合格</label><output for="t"></output><input type="range" id="t" min="0" max="100" step="1" value="40"></div></div>
+<button type="button" id="dock"><span class="go">看圖</span><b></b><br><span class="s"></span></button>
+<script>
+/* shared:js:start */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function pct(x, d = 1) {
+  if (x >= 1) return "100％";
+  if (x <= 0) return "0％";
+  const lo = Math.pow(10, -d), v = x * 100;
+  if (v < lo) return "<" + lo.toFixed(d) + "％";
+  if (v > 100 - lo) return ">" + (100 - lo).toFixed(d) + "％";
+  return v.toFixed(d) + "％";
+}
+function S(tag, attrs = {}, text) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+}
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function check(name, got, want, tol = 0) {
+  const ok = typeof want === "number" && typeof got === "number" ? Math.abs(got - want) <= tol : JSON.stringify(got) === JSON.stringify(want);
+  return { name, got, want, ok };
+}
+function say(text) {
+  let el = $("#say");
+  if (!el) { el = document.createElement("div"); el.id = "say"; el.className = "sr"; el.setAttribute("aria-live", "polite"); document.body.append(el); }
+  el.textContent = text;
+}
+function onSize(el, fn) {
+  let w = 0;
+  new ResizeObserver(() => { const n = Math.round(el.clientWidth); if (n && n !== w) { w = n; requestAnimationFrame(() => fn(n)); } }).observe(el);
+}
+// <div class="range"><label for="p">…</label><output for="p"></output><input type="range" id="p" …></div>
+function bindRange(id, fmt, fn) {
+  const i = document.getElementById(id), o = $(`output[for="${id}"]`);
+  const show = () => {
+    const v = +i.value; o.textContent = fmt(v); i.setAttribute("aria-valuetext", fmt(v));
+    i.style.setProperty("--p", ((v - i.min) / (i.max - i.min) * 100) + "%");
+  };
+  i.addEventListener("input", () => { show(); fn(+i.value); });
+  show();
+  return { get: () => +i.value, set: v => { i.value = v; show(); } };
+}
+// <div class="tabs" role="tablist" aria-label="…"><button role="tab" aria-controls="面板 id">…</button></div>
+function tabs(root, fn = () => {}) {
+  const bs = $$("[role=tab]", root);
+  const pick = (b, focus) => {
+    bs.forEach(x => {
+      const on = x === b; x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1;
+      document.getElementById(x.getAttribute("aria-controls")).hidden = !on;
+    });
+    if (focus) b.focus();
+    fn(b.getAttribute("aria-controls"));
+  };
+  bs.forEach((b, i) => {
+    b.type = "button"; b.addEventListener("click", () => pick(b));
+    b.addEventListener("keydown", e => {
+      const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: bs.length - 1 }[e.key];
+      if (j != null) { e.preventDefault(); pick(bs[(j + bs.length) % bs.length], true); }
+    });
+  });
+  pick(bs[0]);
+  return { go: id => pick(bs.find(b => b.getAttribute("aria-controls") === id)) };
+}
+// list：[{t: "任務文字", done: () => 布林}]；完成後保持打勾
+function tries(el, list) {
+  el.classList.add("tries");
+  el.innerHTML = list.map(x => `<li><span>${esc(x.t)}</span><span class="sr"></span></li>`).join("");
+  return () => list.forEach((x, i) => {
+    const li = el.children[i];
+    if (!li.classList.contains("done") && x.done()) { li.classList.add("done"); li.lastChild.textContent = "（完成）"; }
+  });
+}
+async function copyText(area, btn) {
+  const old = btn.dataset.label || (btn.dataset.label = btn.textContent);
+  let ok = false;
+  try { await navigator.clipboard.writeText(area.value); ok = true; }
+  catch (e) { area.focus(); area.select(); try { ok = document.execCommand("copy"); } catch (e2) { ok = false; } }
+  btn.textContent = ok ? "已複製" : "已選取，請按 Ctrl／⌘＋C";
+  say(btn.textContent); setTimeout(() => { btn.textContent = old; }, 1800);
+}
+// opt：{w, h, x:[小,大], y:[小,大], xt:[刻度], yt:[刻度], fx, fy, xl:"橫軸名", pad:{l,r,t,b}}
+function chart(svg, opt) {
+  const { w, h, x, y, xt, yt, fx = String, fy = String, xl = "" } = opt, p = { l: 48, r: 14, t: 14, b: 46, ...opt.pad };
+  svg.replaceChildren(); svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.style.height = h + "px";
+  const X = v => p.l + (v - x[0]) / (x[1] - x[0]) * (w - p.l - p.r), Y = v => h - p.b - (v - y[0]) / (y[1] - y[0]) * (h - p.t - p.b);
+  yt.forEach(v => {
+    svg.append(S("line", { x1: p.l, x2: w - p.r, y1: Y(v), y2: Y(v), stroke: "var(--line)", "stroke-width": 1 }));
+    svg.append(S("text", { x: p.l - 8, y: Y(v) + 5, "text-anchor": "end" }, fy(v)));
+  });
+  xt.forEach(v => svg.append(S("text", { x: X(v), y: h - p.b + 20, "text-anchor": "middle" }, fx(v))));
+  if (xl) svg.append(S("text", { x: (p.l + w - p.r) / 2, y: h - 5, "text-anchor": "middle" }, xl));
+  const path = pts => pts.map(([a, b], i) => (i ? "L" : "M") + X(a).toFixed(1) + " " + Y(b).toFixed(1)).join("");
+  return {
+    X, Y,
+    line: (pts, attrs = {}) => svg.appendChild(S("path", { d: path(pts), fill: "none", stroke: "var(--accent)", "stroke-width": 3, "stroke-linejoin": "round", ...attrs })),
+    area: (up, low, attrs = {}) => svg.appendChild(S("path", { d: path(up) + path([...low].reverse()).replace("M", "L") + "Z", fill: "var(--L2)", "fill-opacity": .35, ...attrs })),
+    label: (px, py, text, attrs = {}) => svg.appendChild(S("text", { x: px, y: py, class: "halo", ...attrs }, text))
+  };
+}
+/* shared:js:end */
+
+/* ---------- 1. 資料與純函式 ---------- */
+// 練習資料：固定種子產生。合格 42 題的分數以 75 為中心，不合格 8 題以 47 為中心
+function makeData(seed) {
+  const r = rng(seed), z = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
+  const g = (mu, s) => clamp(Math.round(mu + s * z()), 3, 98);
+  return { pass: Array.from({ length: 42 }, () => g(75, 11)), fail: Array.from({ length: 8 }, () => g(47, 15)) };
+}
+const DATA = makeData(1269), NP = DATA.pass.length, NF = DATA.fail.length;
+// 陽性＝不合格。分數低於門檻＝評審判不合格
+function matrix(t, d = DATA) {
+  const tp = d.fail.filter(x => x < t).length, fp = d.pass.filter(x => x < t).length, fn = d.fail.length - tp, tn = d.pass.length - fp;
+  return { tp, fp, fn, tn, tpr: tp / (tp + fn), tnr: tn / (tn + fp), agree: (tp + tn) / (tp + tn + fp + fn) };
+}
+function wilson(x, n) {
+  const z = 1.959963985, q = x / n, a = 1 + z * z / n, m = (q + z * z / (2 * n)) / a, h = z * Math.sqrt(q * (1 - q) / n + z * z / (4 * n * n)) / a;
+  return [Math.max(0, m - h), Math.min(1, m + h)];
+}
+const seenRate = (th, tpr, tnr) => th * tnr + (1 - th) * (1 - tpr);
+// 反推真正的通過率；分母不大於 0 就不能用
+const correct = (obs, tpr, tnr) => tpr + tnr - 1 <= 1e-9 ? null : (obs + tpr - 1) / (tpr + tnr - 1);
+function range(obsN, N, mx, m) {
+  const O = wilson(obsN, N), P = wilson(mx.tp * m, NF * m), Q = wilson(mx.tn * m, NP * m), v = [];
+  for (const o of O) for (const p of P) for (const q of Q) { const e = correct(o, p, q); if (e === null) return [0, 1]; v.push(clamp(e, 0, 1)); }
+  return [Math.min(...v), Math.max(...v)];
+}
+// 新的 400 筆：從同一批練習題的分數裡重抽，真正合格的比例由滑桿決定
+const NEW = 400, POOL = (() => { const r = rng(20261226), pick = a => Array.from({ length: NEW }, () => a[Math.floor(r() * a.length)]); return { pass: pick(DATA.pass), fail: pick(DATA.fail) }; })();
+function passed(th, t) { const g = Math.round(th * NEW); return POOL.pass.slice(0, g).filter(x => x >= t).length + POOL.fail.slice(0, NEW - g).filter(x => x >= t).length; }
+
+/* ---------- 2. 畫面 ---------- */
+let t = 40, th = .7, mul = 1, tab = "calib";
+const seen = {};
+const figH = (w, mob) => w < 480 ? mob : clamp(innerHeight - 170, 384, 540);
+let px = null;                                         // 分數 → 畫面 x，拖曳時反算
+function draw1() {
+  const svg = $("#plot"), w = svg.parentElement.clientWidth; if (!w) return;
+  const h = figH(w, 400), l = 14, r = 14, b = 46, X = v => l + v / 100 * (w - l - r), m = matrix(t), mob = w < 480;
+  px = { l, k: 100 / (w - l - r) };
+  svg.replaceChildren(); svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.style.height = h + "px";
+  const add = (tag, a, s) => svg.appendChild(S(tag, a, s)), R = mob ? 5 : clamp(w / 110, 5.5, 7), y1 = 26, mid = Math.round((h - b - y1) * .62) + y1, y2 = h - b;
+  const lane = (top, bot, good, wrong) => {            // 線左邊＝判不合格，右邊＝放行
+    add("rect", { x: X(0), y: top, width: X(t) - X(0), height: bot - top, fill: wrong === "left" ? "var(--warn)" : "var(--L2)", "fill-opacity": wrong === "left" ? .13 : .45 });
+    add("rect", { x: X(t), y: top, width: X(100) - X(t), height: bot - top, fill: wrong === "right" ? "var(--warn)" : "var(--L2)", "fill-opacity": wrong === "right" ? .13 : .45 });
+  };
+  lane(y1, mid - 3, "", "left"); lane(mid + 3, y2, "", "right");
+  const dots = (arr, base, cls, bad) => {
+    const put = [];
+    [...arr].sort((a, c) => a - c).forEach(v => {
+      const x = X(v); let y = base - R - 5;
+      while (put.some(q => Math.hypot(q[0] - x, q[1] - y) < 2 * R + 1)) y -= 1.5;
+      put.push([x, y]);
+      if (bad(v)) { const e = R * .85; add("path", { d: `M${x - e} ${y - e}L${x + e} ${y + e}M${x + e} ${y - e}L${x - e} ${y + e}`, stroke: "var(--warn)", "stroke-width": 3, "stroke-linecap": "round", class: "x" }); }
+      else add("circle", { cx: x, cy: y, r: R, fill: "var(--L4)" });
+    });
+  };
+  dots(DATA.pass, mid - 3, "p", v => v < t); dots(DATA.fail, y2, "f", v => v >= t);
+  // 門檻線
+  add("line", { x1: X(t), x2: X(t), y1: 20, y2, stroke: "var(--accent)", "stroke-width": 4 });
+  add("path", { d: `M${X(t) - 7} 9l-7 5l7 5zM${X(t) + 7} 9l7 5l-7 5z`, fill: "var(--accent)" });
+  add("text", { x: X(0) + 10, y: y1 + 26, class: "t halo" }, `人工說合格 ${NP} 題`);
+  add("text", { x: X(0) + 10, y: mid + 29, class: "t halo" }, `人工說不合格 ${NF} 題`);
+  add("text", { x: X(0) + 10, y: y1 + 48, class: (m.fp ? "bad" : "") + " halo", id: "q-fp" }, `誤擋 ${m.fp} 題`);
+  add("text", { x: X(100) - 10, y: y1 + 26, "text-anchor": "end", class: (m.tn ? "good" : "") + " halo", id: "q-tn" }, `放行 ${m.tn} 題`);
+  add("text", { x: X(0) + 10, y: mid + 51, class: (m.tp ? "good" : "") + " halo", id: "q-tp" }, `抓到 ${m.tp} 題`);
+  add("text", { x: X(100) - 10, y: mid + 29, "text-anchor": "end", class: (m.fn ? "bad" : "") + " halo", id: "q-fn" }, `漏掉 ${m.fn} 題`);
+  [0, 20, 40, 60, 80, 100].forEach(v => add("text", { x: X(v), y: y2 + 20, "text-anchor": v === 0 ? "start" : v === 100 ? "end" : "middle" }, v));
+  add("text", { x: w / 2, y: h - 5, "text-anchor": "middle" }, "AI 評審給的分數");
+  const tl = X(t) - 20 > 104, tr = w - X(t) - 20 > 60;
+  if (tl) add("text", { x: X(t) - 20, y: 15, "text-anchor": "end" }, "← 判不合格");
+  if (tr) add("text", { x: X(t) + 20, y: 15 }, "放行 →");
+  svg.setAttribute("aria-label", `門檻 ${t} 分。不合格 ${NF} 題：抓到 ${m.tp}、漏掉 ${m.fn}。合格 ${NP} 題：放行 ${m.tn}、誤擋 ${m.fp}。`);
+}
+function draw2() {
+  const svg = $("#inv"), w = svg.parentElement.clientWidth; if (!w) return;
+  const m = matrix(t), nObs = passed(th, t), obs = nObs / NEW, e = correct(obs, m.tpr, m.tnr), T = [0, .25, .5, .75, 1];
+  const ch = chart(svg, { w, h: figH(w, 320), x: [0, 1], y: [0, 1], xt: T, yt: T, fx: v => v * 100 + "％", fy: v => v * 100 + "％", xl: "真正合格的比例 θ", pad: { t: 30, r: 22, l: 52 } });
+  ch.label(4, 14, "評審放行的比例", { class: "" });
+  ch.line([[0, 0], [1, 1]], { stroke: "var(--axis)", "stroke-width": 2, "stroke-dasharray": "6 6" });
+  ch.label(ch.X(.3) + 12, ch.Y(.3) + 14, "完美的評審", {});
+  if (e !== null) {
+    const R = range(nObs, NEW, m, mul), c = clamp(e, 0, 1);
+    svg.append(S("rect", { x: ch.X(R[0]), y: ch.Y(0) - 7, width: Math.max(4, ch.X(R[1]) - ch.X(R[0])), height: 14, rx: 7, fill: "var(--L3)" }));
+    svg.append(S("path", { d: `M${ch.X(0)} ${ch.Y(obs)}H${ch.X(c)}V${ch.Y(0) - 16}`, fill: "none", stroke: "var(--text)", "stroke-width": 2, "stroke-dasharray": "3 4" }));
+    ch.line([[0, 1 - m.tpr], [1, m.tnr]], { "stroke-width": 4 });
+    svg.append(S("path", { d: `M${ch.X(c) - 7} ${ch.Y(0) - 20}h14l-7 10z`, fill: "var(--accent)" }));
+    svg.append(S("circle", { cx: ch.X(c), cy: ch.Y(obs), r: 7, fill: "var(--accent)", stroke: "var(--bg)", "stroke-width": 2 }));
+    const right = c > .72;
+    ch.label(ch.X(c) + (right ? -13 : 13), ch.Y(0) - 24, `反推 ${pct(e)}`, { "text-anchor": right ? "end" : "start", "font-weight": 700, style: "fill:var(--accent)" });
+    const hy = ch.Y(obs) < 62 ? ch.Y(obs) + 22 : ch.Y(obs) - 9;
+    ch.label(ch.X(0) + 10, hy, `看到 ${pct(obs)}`, { "font-weight": 700, style: "fill:var(--text)" });
+  } else {
+    ch.line([[0, 1 - m.tpr], [1, m.tnr]], { "stroke-width": 4 });
+    ch.label(ch.X(.5), ch.Y(1 - m.tpr) + (m.tpr < .5 ? 26 : -14), "橘線是平的，反推不回去", { "text-anchor": "middle", "font-weight": 700, style: "fill:var(--warn)" });
+  }
+  svg.setAttribute("aria-label", e === null ? "橘線是平的，不能校正" : `評審看到 ${pct(obs)}，反推真正合格 ${pct(e)}`);
+}
+function render(talk) {
+  const m = matrix(t), w3 = (a, n) => wilson(a, n);
+  $("#agree").textContent = pct(m.agree, 0); $("#miss").textContent = `${m.fn}／${NF} 題`;
+  $("#cis").innerHTML = [["TPR 抓到率", m.tp, NF, "tpr"], ["TNR 放行率", m.tn, NP, "tnr"], ["一致率", m.tp + m.tn, NP + NF, "agr"]].map(([s, a, n, id]) => {
+    const c = w3(a, n);
+    return `<div class="ci"><span class="small">${s}<span class="dim num">　${a}／${n}，區間 ${pct(c[0], 0)}–${pct(c[1], 0)}</span></span><b id="${id}">${pct(a / n)}</b><div class="bar"><i style="left:${c[0] * 100}%;width:${(c[1] - c[0]) * 100}%"></i><u style="left:${a / n * 100}%"></u></div></div>`;
+  }).join("");
+  $("#w1").textContent = `現在：TPR＝${m.tp}÷${NF}＝${pct(m.tpr)}；TNR＝${m.tn}÷${NP}＝${pct(m.tnr)}；一致率＝(${m.tp}＋${m.tn})÷50＝${pct(m.agree, 0)}。`;
+  $$("[data-t]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.t === t));
+  $$("[data-m]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.m === mul));
+  // 校正
+  const nObs = passed(th, t), obs = nObs / NEW, e = correct(obs, m.tpr, m.tnr), R = e === null ? null : range(nObs, NEW, m, mul), D = m.tpr + m.tnr - 1;
+  $("#obs").textContent = pct(obs); $("#est").textContent = e === null ? "不能算" : pct(e); $("#tru").textContent = pct(th, 0);
+  $("#note").innerHTML = e === null ? `<b class="warn">TPR＋TNR＝${(m.tpr + m.tnr).toFixed(2)}，沒有超過 1。</b>評審分不出好壞，這個門檻不能校正。`
+    : `把標註題數的誤差算進去，真正的比例大約在 <b class="num" id="rng">${Math.round(R[0] * 100)}％ 到 ${Math.round(R[1] * 100)}％</b>${R[1] - R[0] > .3 ? "，寬到很難下結論。" : "。"}誤差會放大 ${(1 / D).toFixed(1)} 倍。${e > 1 || e < 0 ? "<b class='warn'>反推超出 0–100％，不可靠。</b>" : ""}`;
+  $("#w2").textContent = e === null ? "現在：分母是 0，不能算。" : `現在：（${obs.toFixed(4)}＋${m.tpr.toFixed(4)}−1）÷（${m.tpr.toFixed(4)}＋${m.tnr.toFixed(4)}−1）＝${pct(e)}。`;
+  $("#dock b").textContent = `一致率 ${pct(m.agree, 0)}，漏掉 ${m.fn}／${NF} 題`; $("#dock .s").textContent = `TPR ${pct(m.tpr)}　TNR ${pct(m.tnr)}`;
+  if (tab === "calib") { if (t === 64) seen.both = true; if (m.fn === 0) seen.zero = true; if (t === 0) seen.none = true; }
+  else { if (e === null) seen.flat = true; if (th <= .6 && t === 40) seen.low = true; if (mul === 10) seen.many = true; }
+  tab === "calib" ? draw1() : draw2();
+  upd1(); upd2();
+  if (talk) say(tab === "calib" ? `門檻 ${t} 分，一致率 ${pct(m.agree, 0)}，漏掉 ${m.fn} 題` : `校正後 ${$("#est").textContent}`);
+}
+const upd1 = tries($("#try1"), [
+  { t: "先看現在：一致率 90％。再按「兩邊都顧」，一致率變了嗎？漏掉的題數呢？", done: () => seen.both },
+  { t: "按「全部放行」。評審什麼都沒抓，一致率還有多少？", done: () => seen.none },
+  { t: "拖圖上的橘線，直到漏掉 0 題。代價是多誤擋幾題？", done: () => seen.zero }
+]);
+const upd2 = tries($("#try2"), [
+  { t: "門檻留在 40 分，把真正合格的比例降到 60％。評審看到的掉了多少？", done: () => seen.low },
+  { t: "按「500 題」，看綠色的範圍縮短多少。", done: () => seen.many },
+  { t: "把門檻拉到 0 分。橘線變成什麼樣子？為什麼不能反推？", done: () => seen.flat }
+]);
+const rt = bindRange("t", v => v + " 分", v => { t = v; render(); });
+bindRange("th", v => pct(v, 0), v => { th = v; render(); });
+const setT = v => { t = v; rt.set(v); render(true); };
+$$("[data-t]").forEach(b => b.addEventListener("click", () => setT(+b.dataset.t)));
+$$("[data-m]").forEach(b => b.addEventListener("click", () => { mul = +b.dataset.m; render(true); }));
+// 直接拖圖上的橘線
+let dragging = false;
+const move = e => { const v = clamp(Math.round((e.clientX - $("#plot").getBoundingClientRect().left - px.l) * px.k), 0, 100); if (v !== t) { t = v; rt.set(v); render(); } };
+$("#plot").addEventListener("pointerdown", e => { dragging = true; try { $("#plot").setPointerCapture(e.pointerId); } catch (x) { /* 測試環境沒有真的指標 */ } move(e); });
+$("#plot").addEventListener("pointermove", e => dragging && move(e));
+["pointerup", "pointercancel"].forEach(n => $("#plot").addEventListener(n, () => { if (dragging) { dragging = false; say(`門檻 ${t} 分，漏掉 ${matrix(t).fn} 題`); } }));
+
+/* ---------- 啟動 ---------- */
+const HEAD = { calib: ["一致率 90％ 的評審，能信嗎？", "左右拖橘線改變門檻，看不合格的題目有幾題從它手上溜走。"], fix: ["評審說的通過率，要打幾折？", "用 TPR 和 TNR 把評審看到的通過率，反推成真正合格的比例。"] };
+let figIn = true;
+const showDock = () => { $("#dock").hidden = figIn || tab !== "calib"; };
+tabs($(".tabs"), id => { tab = id; $("#h1").textContent = HEAD[id][0]; $("#task").textContent = HEAD[id][1]; $("#" + id + " .slot").append($("#ctl")); render(); showDock(); });
+$("#dock").addEventListener("click", () => $("#calib .fig").scrollIntoView({ block: "start" }));
+new IntersectionObserver(es => { figIn = es[0].intersectionRatio > .5; showDock(); }, { threshold: [0, .5, 1] }).observe($("#calib .fig"));
+onSize($("#calib .fig"), draw1); onSize($("#fix .fig"), draw2);
+
+/* ---------- 3. 自我測試：want 由 Python 或手算另外得出 ---------- */
+window.__selftest = () => [
+  check("不合格 8 題的分數", [...DATA.fail].sort((a, b) => a - b), [22, 30, 33, 54, 58, 63, 63, 77]),
+  check("門檻 40 的四格（抓到、漏掉、誤擋、放行）", (m => [m.tp, m.fn, m.fp, m.tn])(matrix(40)), [3, 5, 0, 42]),
+  check("門檻 64 的四格", (m => [m.tp, m.fn, m.fp, m.tn])(matrix(64)), [7, 1, 4, 38]),
+  check("兩個門檻的一致率一樣是 90％", [matrix(40).agree, matrix(64).agree], [.9, .9]),
+  check("全部放行的一致率", matrix(0).agree, .84, 1e-12),
+  check("門檻 40 的 TPR", matrix(40).tpr, .375, 1e-12),
+  check("Wilson 下限 3／8", wilson(3, 8)[0], .136844, 1e-6),
+  check("Wilson 上限 3／8", wilson(3, 8)[1], .694258, 1e-6),
+  check("Wilson 下限 45／50", wilson(45, 50)[0], .786398, 1e-6),
+  check("Wilson 42／42 的下限", wilson(42, 42)[0], .916201, 1e-6),
+  check("Wilson 8／10 的上限", wilson(8, 10)[1], .943318, 1e-6),
+  check("看到的通過率 0.7×1＋0.3×0.625", seenRate(.7, .375, 1), .8875, 1e-12),
+  check("反推 (0.8875−0.625)÷0.375", correct(.8875, .375, 1), .7, 1e-12),
+  check("反推 (0.8＋0.8−1)÷0.7", correct(.8, .8, .9), .857142857, 1e-9),
+  check("TPR＋TNR＝1 不能用", correct(.9, .4, .6), null),
+  check("新的 400 筆放行數", [passed(.7, 40), passed(.6, 40), passed(.7, 64)], [355, 340, 264]),
+  check("標註 500 題的範圍", range(355, 400, matrix(40), 10).map(x => +x.toFixed(4)), [.4684, .84])
+];
+</script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>現場回報站 v0.1</title>
+<!--
+  現場回報站 v0.1（示範版）
+  這一版「故意」留下 4 個缺陷，讓你在第 1 集親手找出來。先不要修，後面的集數會一個一個處理。
+  想自己找的話，請先不要看檔案最下面的答案。
+-->
+<style>
+  :root { --ink:#14261f; --soft:#52655b; --paper:#eef2ea; --card:#ffffff; --line:#cbd6cc; --green:#1f5a47; --orange:#b5470b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:17px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif; }
+  header { background:var(--green); color:#fff; padding:20px 24px; border-bottom:6px solid var(--orange); }
+  header div { max-width:1040px; margin:0 auto; display:flex; gap:4px 16px; align-items:baseline; flex-wrap:wrap; }
+  h1 { font-size:28px; margin:0; letter-spacing:.04em; }
+  header span { opacity:.85; font-size:15px; }
+  main { max-width:1040px; margin:0 auto; padding:24px; display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:28px; align-items:start; }
+  h2 { font-size:20px; margin:0 0 12px; }
+  form { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; }
+  label, legend { display:block; font-weight:700; font-size:15px; margin:14px 0 4px; padding:0; }
+  form > label:first-of-type, legend { margin-top:0; }
+  input[type=text], select { width:100%; min-height:46px; padding:8px 12px; font:inherit; color:inherit; background:#fff; border:1px solid #7f9187; border-radius:6px; }
+  fieldset { border:0; margin:14px 0 0; padding:0; }
+  .levels { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .levels label { position:relative; margin:0; font-weight:400; }
+  .levels input { position:absolute; opacity:0; }
+  .levels span { display:flex; align-items:center; justify-content:center; min-height:46px; padding:4px 6px; text-align:center; font-size:15px; line-height:1.35; border:1px solid #7f9187; border-radius:6px; cursor:pointer; }
+  .levels input:checked + span { background:var(--green); border-color:var(--green); color:#fff; font-weight:700; }
+  button { width:100%; min-height:50px; margin-top:20px; font:inherit; font-weight:700; color:#fff; background:var(--orange); border:0; border-radius:6px; cursor:pointer; }
+  button:hover { background:#963a08; }
+  input:focus-visible, select:focus-visible, button:focus-visible, .levels input:focus-visible + span { outline:3px solid #2b7fff; outline-offset:2px; }
+  .hint { font-size:14px; color:var(--soft); margin:4px 0 0; }
+  ul { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
+  li { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 18px; }
+  li h3 { margin:0; font-size:18px; overflow-wrap:anywhere; }
+  li p { margin:2px 0 0; font-size:15px; color:var(--soft); overflow-wrap:anywhere; }
+  .level { font-weight:700; color:var(--ink); }
+  .level.l3 { color:var(--orange); }
+  #empty { border:2px dashed var(--line); border-radius:10px; padding:28px 18px; text-align:center; color:var(--soft); margin:0; }
+  @media (max-width:760px) { main { grid-template-columns:1fr; padding:16px; } header { padding:16px; } }
+</style>
+</head>
+<body>
+<header><div><h1>現場回報站</h1><span>v0.1 示範版｜看到問題，就寫下來</span></div></header>
+<main>
+  <section>
+    <h2>我要回報</h2>
+    <form id="form">
+      <label for="title">發生什麼事</label>
+      <input type="text" id="title" placeholder="例如：三樓走廊的燈不亮">
+      <label for="place">在哪裡</label>
+      <input type="text" id="place" placeholder="例如：A 棟 3 樓電梯口">
+      <label for="category">哪一類</label>
+      <select id="category">
+        <option value="light">照明</option>
+        <option value="leak">漏水</option>
+        <option value="device">設備</option>
+        <option value="environment">環境</option>
+        <option value="other">其他</option>
+      </select>
+      <fieldset>
+        <legend>有多急</legend>
+        <div class="levels">
+          <label><input type="radio" name="severity" value="1" checked><span>可以等</span></label>
+          <label><input type="radio" name="severity" value="2"><span>當天要處理</span></label>
+          <label><input type="radio" name="severity" value="3"><span>有立即危險</span></label>
+        </div>
+      </fieldset>
+      <label for="reporter">怎麼稱呼你</label>
+      <input type="text" id="reporter" placeholder="暱稱就好" autocomplete="off">
+      <p class="hint">請不要填電話或地址。</p>
+      <button type="submit">送出回報</button>
+    </form>
+  </section>
+  <section>
+    <h2>回報清單（<span id="count">0</span> 筆）</h2>
+    <p id="empty">還沒有人回報。</p>
+    <ul id="list"></ul>
+  </section>
+</main>
+
+<script>
+  const CATEGORIES = { light: "照明", leak: "漏水", device: "設備", environment: "環境", other: "其他" };
+  const LEVELS = { 1: "可以等", 2: "當天要處理", 3: "有立即危險" };
+  const reports = [];                       // 所有回報都放在這個清單裡
+  const $ = id => document.getElementById(id);
+
+  // 產生一個標籤，並用純文字放內容（別人輸入的東西不會被當成程式執行）
+  function el(tag, text, className) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+
+  function show() {
+    $("count").textContent = reports.length;
+    $("empty").hidden = reports.length > 0;
+    $("list").replaceChildren(...reports.map(r => {
+      const li = document.createElement("li");
+      li.append(
+        el("h3", r.title),
+        el("p", LEVELS[r.severity], "level l" + r.severity),
+        el("p", "位置：" + r.place + "｜類別：" + CATEGORIES[r.category]),
+        el("p", "回報人：" + r.reporter + "｜" + r.time)
+      );
+      return li;
+    }));
+  }
+
+  $("form").addEventListener("submit", event => {
+    event.preventDefault();                 // 不要讓瀏覽器自己換頁
+    reports.unshift({                       // 新的放最上面
+      title: $("title").value,
+      place: $("place").value,
+      category: $("category").value,
+      severity: Number(document.querySelector("input[name=severity]:checked").value),
+      reporter: $("reporter").value,
+      time: new Date().toLocaleString("zh-TW", { hour12: false })
+    });
+    $("form").reset();
+    show();
+    $("title").focus();
+  });
+</script>
+
+<!--
+  答案：4 個刻意留下的缺陷
+  1. 重新整理後資料消失：回報只放在 reports 這個變數裡，網頁一關就沒了。
+  2. 空白也能送出：送出前沒有檢查任何欄位。
+  3. 沒有狀態：看不出一件事是新的、處理中，還是已經結案。
+  4. 不知道誰處理：資料裡沒有「處理人」這個欄位。
+-->
+</body>
+</html>

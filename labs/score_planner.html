@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>評分權重試算器｜五層建造學</title>
+<style>
+/* shared:css:start */
+:root{
+  --bg:#0C1A16;--surface:#13261F;--surface2:#1A3229;--line:#2B463B;--axis:#7D9A8C;
+  --text:#EEF1E4;--dim:#A9BBAF;--accent:#FF8A3D;--ok:#8FD19E;--warn:#FF8E80;
+  --L1:#1F5A47;--L2:#2F7A60;--L3:#4F9E80;--L4:#86C5A6;--L5:#C9E8D3;
+  --ease:cubic-bezier(.22,1,.36,1);color-scheme:dark
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ol,ul{margin:0}
+h1{font-size:24px;line-height:1.35;font-weight:700;text-wrap:balance}
+h2{font-size:16px;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,label{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.page{max-width:1280px;margin:0 auto;padding:14px 24px 40px}
+.small{font-size:14px;line-height:1.6}
+.dim{color:var(--dim)}
+sup,sub{font-size:14px;line-height:0}
+.num{font-variant-numeric:tabular-nums}
+.big{font-size:36px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.ok{color:var(--ok)} .warn{color:var(--warn)} .hot{color:var(--accent)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:4px 28px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.head>div:first-child{padding-bottom:10px;flex:1 1 420px}
+.head p{color:var(--dim);max-width:44em}
+.tabs{display:flex}
+.tabs button{min-height:46px;padding:0 16px;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;color:var(--dim);font-weight:600;white-space:nowrap}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+.stage svg{display:block;width:100%}
+.tint{background:var(--surface);border-radius:10px;padding:16px}
+.sec{border-top:1px solid var(--line);margin-top:24px;padding-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:20px 40px}
+.sec h2{margin-bottom:6px}
+.sec p+p{margin-top:8px}
+
+.btn{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--axis)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+select,input[type=number],input[type=text]{min-height:44px;background:var(--surface2);border:1px solid var(--axis);border-radius:8px;padding:0 10px}
+
+.range{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline}
+.range output{font-weight:700;font-variant-numeric:tabular-nums}
+.range input{grid-column:1/-1;width:100%;height:44px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+.range input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--accent) var(--p,50%),var(--line) var(--p,50%))}
+.range input::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+.range input::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent)}
+.range input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--text);border:4px solid var(--accent)}
+.range input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--text);border:4px solid var(--accent)}
+
+.tries{list-style:none;padding:0}
+.tries li{position:relative;padding:4px 0 4px 32px}
+.tries li::before{content:"";position:absolute;left:2px;top:9px;width:18px;height:18px;border:2px solid var(--axis);border-radius:5px}
+.tries li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:var(--bg);font-size:14px;line-height:15px;text-align:center;font-weight:700}
+.tries li.done{color:var(--dim)}
+
+svg text{font-size:14px;fill:var(--dim);font-family:inherit}
+svg .halo{paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+
+@media (max-width:760px){
+  .page{padding:12px 16px 32px}
+  .stage,.sec{grid-template-columns:minmax(0,1fr)}
+  .stage{gap:16px}
+  .head>div:first-child{flex-basis:100%}
+  .tabs{width:100%}
+  .tabs button{flex:1;padding:0 6px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+/* shared:css:end */
+.head>div:first-child{flex-basis:380px}
+.info{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;min-height:44px;margin-bottom:4px}
+.info a{color:var(--text);display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px}
+.seg{display:flex;gap:8px}
+.seg button{min-height:40px;padding:0 18px;border:1px solid var(--line);border-radius:8px;background:none;font-weight:600}
+.seg button:hover{border-color:var(--axis)}
+.seg button[aria-pressed=true]{border-color:var(--text);background:var(--surface2)}
+@media (min-width:761px){.stage{grid-template-columns:minmax(0,1fr) 316px}}
+.hd,.row{display:grid;grid-template-columns:116px minmax(0,1fr) 122px 80px;gap:0 10px;align-items:center}
+.hd{font-size:14px;color:var(--dim);line-height:1.4;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.hd span:nth-child(3){text-align:center}.hd span:nth-child(4),.row .pt{text-align:right}
+.row{height:var(--rh,48px);border-bottom:1px solid var(--line)}
+.row .nm{line-height:1.3;font-size:14px}.row .nm b{display:block;white-space:nowrap}
+.row .nm span{color:var(--dim);font-variant-numeric:tabular-nums}
+.rate{position:relative;height:100%}
+.trk{position:absolute;left:12px;right:12px;top:50%;height:var(--th);margin-top:calc(var(--th)/-2);background:var(--surface2);outline:1px solid var(--line);overflow:hidden;border-radius:3px}
+.trk i{position:absolute;top:0;bottom:0;left:0;background:var(--L3)}.trk i+i{background:var(--accent)}
+.rate input{position:absolute;left:0;top:50%;width:100%;height:44px;margin:-22px 0 0;background:none;appearance:none;-webkit-appearance:none;cursor:ew-resize}
+.rate input::-webkit-slider-runnable-track{height:44px;background:none}
+.rate input::-moz-range-track{height:44px;background:none}
+.rate input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:10px;border-radius:50%;background:var(--text);border:4px solid var(--L1)}
+.rate input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--text);border:4px solid var(--L1)}
+.stp{display:grid;grid-template-columns:34px 1fr 34px;align-items:center;text-align:center;font-variant-numeric:tabular-nums}
+.stp button{height:32px;border:1px solid var(--line);border-radius:8px;background:none;font-size:16px;font-weight:700;padding:0;line-height:1}
+.stp button:hover{border-color:var(--axis)}.stp button:disabled{opacity:.35;cursor:not-allowed}
+.stp b{font-size:14px}.stp b.on{color:var(--accent)}
+.pt{font-size:14px;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap}.pt span{color:var(--dim)}
+.row.best .pt span{color:var(--accent);font-weight:700}
+.row.best .stp button:last-child{border-color:var(--accent);color:var(--accent)}
+.tot{border-left:4px solid var(--accent);padding-left:12px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 8px}
+.btns .btn{padding:0 6px;font-size:14px}
+.none{max-width:44em;padding:18px 0}
+.none h2{font-size:24px;line-height:1.4;margin-bottom:8px}
+.none p+p{margin-top:10px}
+.none a{color:var(--text);display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px}
+#dock{display:none}
+@media (min-width:761px) and (max-height:640px){#right .range input{height:32px}.head{margin-bottom:8px}}
+@media (max-width:760px){
+  .page{padding-bottom:84px}
+  .tabs button{font-size:14px;padding:0}
+  .seg button{min-height:44px}
+  .hd{display:none}
+  .row{height:auto;grid-template-columns:minmax(0,1fr) 144px;grid-template-areas:"n p" "r s";padding:8px 0 10px;gap:0 10px}
+  .row .nm{grid-area:n}.row .pt{grid-area:p}.row .rate{grid-area:r;height:46px}.row .stp{grid-area:s}
+  .row .nm b{font-size:16px}
+  .stp{grid-template-columns:44px 1fr 44px}.stp button{height:44px}
+  #right{display:contents}#right>*{order:3;margin:0!important}#right>.tot{order:0}#right>#left{order:1}#right>.btns{order:1}.fig{order:2}
+  #dock{display:block;position:fixed;left:0;right:0;bottom:0;z-index:5;min-height:56px;padding:8px 16px;border:0;border-top:1px solid var(--axis);background:var(--surface2);text-align:left;font-size:14px;line-height:1.5}
+  #dock b{font-size:16px}#dock .go{float:right;text-decoration:underline;text-underline-offset:4px;line-height:24px}
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="head">
+    <div><h1>剩下的時間，投在哪一項最划算？</h1><p>先拖圓點替作品打分數，再把時數分給各項。</p></div>
+    <div class="tabs" role="tablist" aria-label="選擇賽事" id="comps"></div>
+  </header>
+  <div id="panels"></div>
+
+  <div id="work">
+    <div class="info"><div class="seg" role="group" aria-label="評分階段" id="stages"></div><p class="small dim" id="src"></p></div>
+    <div class="stage">
+      <div class="fig">
+        <div class="hd"><span>評分項與權重</span><span id="hd2" style="padding-left:12px">長度＝分數，粗細＝權重</span><span>投入時數</span><span>再投 1 小時</span></div>
+        <div id="rows"></div>
+      </div>
+      <div id="right">
+        <div class="tot"><p class="small" id="tl"></p><p><span class="big hot" id="total"></span> <span id="max"></span></p><p class="small dim num" id="from"></p></div>
+        <div class="range" style="margin-top:8px"><label for="H">剩下的準備時數</label><output for="H"></output><input type="range" id="H" min="0" max="60" step="1" value="20"></div>
+        <div class="range"><label for="T">投幾小時，差距少一半</label><output for="T"></output><input type="range" id="T" min="2" max="24" step="1" value="8"></div>
+        <p class="small num" id="left"></p>
+        <div class="btns"><button type="button" class="btn primary" id="one">投 1 小時到最划算</button><button type="button" class="btn" id="auto">全部投最划算</button><button type="button" class="btn" id="even">平均分配</button><button type="button" class="btn" id="clear">清空時數</button></div>
+        <p class="small num" id="cmp"></p>
+      </div>
+    </div>
+    <div class="sec">
+      <div><h2>試試看</h2><ol id="tries"></ol></div>
+      <div><h2>怎麼算的</h2>
+        <p id="f1"></p>
+        <p>投入時數的效果會遞減。本課假設：每投 T 小時，離滿分的差距就少一半。所以投 h 小時後，差距＝原本的差距×(1/2)<sup>h÷T</sup>。</p>
+        <p>再投 1 小時能多拿：權重×還差的比例×(1−(1/2)<sup>1÷T</sup>)。最後一個括號對每一項都一樣，所以只要比「<b>權重×還差多少</b>」，最大的先投。</p>
+        <p class="num" id="now"></p></div>
+      <div><h2>這是練習模型，不是官方算法</h2>
+        <p>權重抄自各賽事官網，查核日 2026-12-26。自評分數、遞減假設和時數分配都是本課自己定的，不能預測名次。下一屆的評分可能改，報名前請再看一次官網。</p>
+        <p>本課和各賽事主辦單位無關。</p></div>
+      <div><h2 id="nh"></h2><p id="nt"></p></div>
+    </div>
+  </div>
+</main>
+<style>@media (max-width:760px){.back{margin-bottom:110px}}</style><a class="back" href="../index.html#u18/lab" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;color:var(--L5)">← 回第 18 集</a><script>if (self !== top) document.querySelector(".back").remove();</script>
+<button type="button" id="dock"><span class="go">看總分</span><b></b><br><span class="s"></span></button>
+<script>
+/* shared:js:start */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function pct(x, d = 1) {
+  if (x >= 1) return "100％";
+  if (x <= 0) return "0％";
+  const lo = Math.pow(10, -d), v = x * 100;
+  if (v < lo) return "<" + lo.toFixed(d) + "％";
+  if (v > 100 - lo) return ">" + (100 - lo).toFixed(d) + "％";
+  return v.toFixed(d) + "％";
+}
+function S(tag, attrs = {}, text) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+}
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function check(name, got, want, tol = 0) {
+  const ok = typeof want === "number" && typeof got === "number" ? Math.abs(got - want) <= tol : JSON.stringify(got) === JSON.stringify(want);
+  return { name, got, want, ok };
+}
+function say(text) {
+  let el = $("#say");
+  if (!el) { el = document.createElement("div"); el.id = "say"; el.className = "sr"; el.setAttribute("aria-live", "polite"); document.body.append(el); }
+  el.textContent = text;
+}
+function onSize(el, fn) {
+  let w = 0;
+  new ResizeObserver(() => { const n = Math.round(el.clientWidth); if (n && n !== w) { w = n; requestAnimationFrame(() => fn(n)); } }).observe(el);
+}
+// <div class="range"><label for="p">…</label><output for="p"></output><input type="range" id="p" …></div>
+function bindRange(id, fmt, fn) {
+  const i = document.getElementById(id), o = $(`output[for="${id}"]`);
+  const show = () => {
+    const v = +i.value; o.textContent = fmt(v); i.setAttribute("aria-valuetext", fmt(v));
+    i.style.setProperty("--p", ((v - i.min) / (i.max - i.min) * 100) + "%");
+  };
+  i.addEventListener("input", () => { show(); fn(+i.value); });
+  show();
+  return { get: () => +i.value, set: v => { i.value = v; show(); } };
+}
+// <div class="tabs" role="tablist" aria-label="…"><button role="tab" aria-controls="面板 id">…</button></div>
+function tabs(root, fn = () => {}) {
+  const bs = $$("[role=tab]", root);
+  const pick = (b, focus) => {
+    bs.forEach(x => {
+      const on = x === b; x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1;
+      document.getElementById(x.getAttribute("aria-controls")).hidden = !on;
+    });
+    if (focus) b.focus();
+    fn(b.getAttribute("aria-controls"));
+  };
+  bs.forEach((b, i) => {
+    b.type = "button"; b.addEventListener("click", () => pick(b));
+    b.addEventListener("keydown", e => {
+      const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: bs.length - 1 }[e.key];
+      if (j != null) { e.preventDefault(); pick(bs[(j + bs.length) % bs.length], true); }
+    });
+  });
+  pick(bs[0]);
+  return { go: id => pick(bs.find(b => b.getAttribute("aria-controls") === id)) };
+}
+// list：[{t: "任務文字", done: () => 布林}]；完成後保持打勾
+function tries(el, list) {
+  el.classList.add("tries");
+  el.innerHTML = list.map(x => `<li><span>${esc(x.t)}</span><span class="sr"></span></li>`).join("");
+  return () => list.forEach((x, i) => {
+    const li = el.children[i];
+    if (!li.classList.contains("done") && x.done()) { li.classList.add("done"); li.lastChild.textContent = "（完成）"; }
+  });
+}
+async function copyText(area, btn) {
+  const old = btn.dataset.label || (btn.dataset.label = btn.textContent);
+  let ok = false;
+  try { await navigator.clipboard.writeText(area.value); ok = true; }
+  catch (e) { area.focus(); area.select(); try { ok = document.execCommand("copy"); } catch (e2) { ok = false; } }
+  btn.textContent = ok ? "已複製" : "已選取，請按 Ctrl／⌘＋C";
+  say(btn.textContent); setTimeout(() => { btn.textContent = old; }, 1800);
+}
+// opt：{w, h, x:[小,大], y:[小,大], xt:[刻度], yt:[刻度], fx, fy, xl:"橫軸名", pad:{l,r,t,b}}
+function chart(svg, opt) {
+  const { w, h, x, y, xt, yt, fx = String, fy = String, xl = "" } = opt, p = { l: 48, r: 14, t: 14, b: 46, ...opt.pad };
+  svg.replaceChildren(); svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.style.height = h + "px";
+  const X = v => p.l + (v - x[0]) / (x[1] - x[0]) * (w - p.l - p.r), Y = v => h - p.b - (v - y[0]) / (y[1] - y[0]) * (h - p.t - p.b);
+  yt.forEach(v => {
+    svg.append(S("line", { x1: p.l, x2: w - p.r, y1: Y(v), y2: Y(v), stroke: "var(--line)", "stroke-width": 1 }));
+    svg.append(S("text", { x: p.l - 8, y: Y(v) + 5, "text-anchor": "end" }, fy(v)));
+  });
+  xt.forEach(v => svg.append(S("text", { x: X(v), y: h - p.b + 20, "text-anchor": "middle" }, fx(v))));
+  if (xl) svg.append(S("text", { x: (p.l + w - p.r) / 2, y: h - 5, "text-anchor": "middle" }, xl));
+  const path = pts => pts.map(([a, b], i) => (i ? "L" : "M") + X(a).toFixed(1) + " " + Y(b).toFixed(1)).join("");
+  return {
+    X, Y,
+    line: (pts, attrs = {}) => svg.appendChild(S("path", { d: path(pts), fill: "none", stroke: "var(--accent)", "stroke-width": 3, "stroke-linejoin": "round", ...attrs })),
+    area: (up, low, attrs = {}) => svg.appendChild(S("path", { d: path(up) + path([...low].reverse()).replace("M", "L") + "Z", fill: "var(--L2)", "fill-opacity": .35, ...attrs })),
+    label: (px, py, text, attrs = {}) => svg.appendChild(S("text", { x: px, y: py, class: "halo", ...attrs }, text))
+  };
+}
+/* shared:js:end */
+
+/* ---------- 1. 資料與純函式 ---------- */
+// 權重與官網網址同 content_src/series.js 的 arena（操作測試會逐項比對）。v：一開始的範例自評
+const COMPS = [
+  { id: "president_2026", tab: "總統盃", name: "2026 總統盃黑客松", state: "2026 屆徵件已結束", url: "https://presidential-hackathon.taiwan.gov.tw/evaluation", top: 10, full: 100,
+    stages: [
+      { n: "初審", items: [["可行性", 30], ["社會影響力・評審", 28], ["社會影響力・票選", 12], ["創新性", 30]], bonus: [["團隊多元", 5], ["資料治理思維", 5]], v: [6, 4, 2, 5, 6, 3] },
+      { n: "決審", items: [["可行性", 30], ["社會影響力", 25], ["創新性", 25], ["實作進程驗證", 20]], v: [6, 4, 5, 3] }],
+    nh: "總統盃初審的兩個細節", nt: "社會影響力占 40％，其中評審占 70％、民眾票選占 30％，所以拆成 28％ 和 12％ 兩列。票數怎麼換算成分數，這裡用你的自評代替。加分項是團隊多元、資料治理思維，各最多 5％，另外列出，不併進 100 分；分配時數時，加分的 1 分和總分的 1 分看成一樣。" },
+  { id: "hsil_2027", tab: "HSIL", name: "HSIL Hackathon 2027 臺灣站", state: "比賽 2027-04-17 至 18", url: "https://www.hsilhackathontaiwan.com/", top: 2, full: 20,
+    stages: [{ n: "評分", items: ["問題定義", "價值與創新", "市場機會", "競爭", "商業模式", "進入市場", "資源需求", "團隊", "簡報", "問答"].map(n => [n, 2]), v: [1.5, 1, 1, .5, .5, .5, 1, 1.5, 1, 0] }],
+    nh: "10 項一樣重，先補哪一項？", nt: "每項都是 0 到 2 分，滿分 20。權重一樣時，最划算的永遠是目前最弱的那一項。初賽是 3 分鐘簡報加 5 分鐘問答，問答也占一項。自評可以打 0.5，方便你表示「介於中間」。" },
+  { id: "sustain_2026", tab: "永續", name: "2026 永續智慧創新黑客松競賽", state: "2026 屆已結束", url: "https://sustainabilityhackathon-tw.org/", top: 10, full: 100,
+    stages: [{ n: "參考配分", items: [["提案完整性", 30], ["技術可行性", 20], ["創新創意", 20], ["預期社會影響", 30]], v: [5, 6, 5, 3] }],
+    nh: "這是參考配分", nt: "官網寫的是參考配分，各場次可以自訂。選好題目後，先確認那一場的配分，再用同樣的方法重算一次。" },
+  { id: "hotai_2026", tab: "和泰", name: "2026 和泰 AI 黑客松", state: "2026 屆已結束", url: "https://ht-hackathon.tw/tw/", top: 10, full: 100,
+    stages: [
+      { n: "初賽", items: [["主題連結度", 30], ["創意表現", 25], ["提案可行性", 25], ["AI 應用整合性", 20]], v: [5, 6, 4, 6] },
+      { n: "決賽", items: [["提案可行性", 25], ["AI 應用整合性", 20], ["商業應用價值", 20], ["作品完成度", 20], ["簡報表達", 15]], v: [5, 6, 3, 4, 5] }],
+    nh: "初賽和決賽看的東西不同", nt: "決賽多了商業應用價值、作品完成度和簡報表達。初賽剛過的作品，這三項常常還沒開始準備，切到「決賽」看看時數該往哪裡搬。" },
+  { id: "tsmc_2027", tab: "台積電", name: "2027 TSMC IT CareerHack（第 8 屆台積電校園黑客松）", url: "https://www.tsmc.com/static/english/careers/Careerhack/index.html", stages: [] }
+];
+const CHECKED = "2026-12-26";
+// w 權重、x0 自評比例（0–1）、h 時數、T 差距減半的時數
+const after = (x0, h, T) => 1 - (1 - x0) * Math.pow(.5, h / T);
+const gain = (w, x0, h, T) => w * (after(x0, h + 1, T) - after(x0, h, T));
+const sum = (ws, xs, hs, T) => ws.reduce((s, w, i) => s + w * after(xs[i], hs[i], T), 0);
+function best(ws, xs, hs, T) { let b = -1, m = 1e-9; ws.forEach((w, i) => { const g = gain(w, xs[i], hs[i], T); if (g > m + 1e-9) { m = g; b = i; } }); return b; }
+function greedy(ws, xs, hs, T, n) { hs = [...hs]; while (n-- > 0) { const b = best(ws, xs, hs, T); if (b < 0) break; hs[b]++; } return hs; }
+const evenly = (len, n) => Array.from({ length: len }, (_, i) => Math.floor(n / len) + (i < n % len ? 1 : 0));
+// 時數變少時，先拿掉最不划算的那一小時
+function trim(ws, xs, hs, T, n) { hs = [...hs]; while (hs.reduce((a, b) => a + b, 0) > n) { let k = -1, m = Infinity; hs.forEach((h, i) => { if (h > 0) { const g = gain(ws[i], xs[i], h - 1, T); if (g < m) { m = g; k = i; } } }); hs[k]--; } return hs; }
+
+/* ---------- 2. 畫面 ---------- */
+let H = 20, T = 8, C = COMPS[0], si = 0;
+const seen = {}, plans = {};
+const f1 = v => v.toFixed(1), add = a => a.reduce((x, y) => x + y, 0);
+const st = () => C.stages[si], all = () => [...st().items, ...(st().bonus || [])];
+const plan = () => plans[C.id + si] || (plans[C.id + si] = { v: [...st().v], h: all().map(() => 0) });
+const ws = () => all().map(a => a[1]), xs = () => plan().v.map(v => v / C.top);
+
+$("#comps").innerHTML = COMPS.map(c => `<button role="tab" aria-controls="p-${c.id}">${c.tab}</button>`).join("");
+$("#panels").innerHTML = COMPS.map(c => `<section id="p-${c.id}" role="tabpanel" aria-label="${c.name}">${c.stages.length ? "" : `<div class="none"><h2>官網未公布評分權重，不試算</h2>
+  <p>${c.name}的官網沒有公布評分項和權重。沒有根據的數字會讓你把時間投錯地方，所以這裡不放任何猜測。</p>
+  <p>可以先做兩件事：到官網重讀題目說明；用其他賽事的分頁練習「權重×還差多少」的判斷。</p>
+  <p><a href="${c.url}" target="_blank" rel="noopener">開啟台積電 CareerHack 官網 ↗</a></p>
+  <p class="small dim">查核日 ${CHECKED}。本課和主辦單位無關。</p></div>`}</section>`).join("");
+
+function build() {                                     // 換賽事或階段時重建列；拖圓點時只更新數字，不打斷焦點
+  const A = all(), nI = st().items.length, mx = Math.max(...ws()), n = A.length, mob = innerWidth <= 760;
+  const rh = mob ? 46 : clamp((innerHeight - 178) / n, 38, 94);
+  $("#rows").style.setProperty("--rh", Math.floor(rh) + "px");
+  $("#rows").innerHTML = A.map((a, i) => `<div class="row${i >= nI ? " bonus" : ""}" data-i="${i}"><p class="nm"><b>${a[0]}</b><span></span></p>
+    <div class="rate" style="--th:${Math.round(clamp(a[1] / mx * (Math.min(rh, 78) - 12), 6, 66))}px"><div class="trk"><i></i><i></i></div><input type="range" min="0" max="${C.top}" step="${C.top === 2 ? .5 : 1}" value="${plan().v[i]}" aria-label="${a[0]}自評，0 到 ${C.top} 分"></div>
+    <div class="stp"><button type="button" data-d="-1" aria-label="${a[0]}少投 1 小時">−</button><b></b><button type="button" data-d="1" aria-label="${a[0]}多投 1 小時">＋</button></div><p class="pt"><b></b><br><span></span></p></div>`).join("");
+  $("#stages").innerHTML = C.stages.length > 1 ? C.stages.map((s, i) => `<button type="button" data-s="${i}" aria-pressed="${i === si}">${s.n}</button>`).join("") : "";
+  $("#stages").hidden = C.stages.length < 2;
+  $("#src").innerHTML = `${C.name}・${C.state}　<a href="${C.url}" target="_blank" rel="noopener">評分以官網為準 ↗</a>　查核 ${CHECKED}`;
+  $("#nh").textContent = C.nh; $("#nt").textContent = C.nt;
+  $("#f1").textContent = C.top === 2 ? "10 項各 0 到 2 分，直接相加，滿分 20。" : "一項的得分＝權重×自評÷10，全部加起來就是加權總分，滿分 100。";
+}
+function render(talk) {
+  if (!C.stages.length) { $("#dock").hidden = true; return; }
+  const P = plan(), w = ws(), x = xs(), nI = st().items.length, used = add(P.h), left = H - used, b = best(w, x, P.h, T), A = all();
+  const part = (hs, from, to) => sum(w.slice(from, to), x.slice(from, to), hs.slice(from, to), T), zero = P.h.map(() => 0);
+  const tot = part(P.h, 0, nI), base = part(zero, 0, nI), bon = part(P.h, nI), hasB = A.length > nI;
+  $$("#rows .row").forEach((r, i) => {
+    const a = after(x[i], P.h[i], T), g = gain(w[i], x[i], P.h[i], T), bar = $$(".trk i", r);
+    $(".nm span", r).textContent = C.top === 2 ? `自評 ${P.v[i]}／2` : `${i >= nI ? "加分 " : ""}${w[i]}％・自評 ${P.v[i]}`;
+    bar[0].style.width = x[i] * 100 + "%"; bar[1].style.left = x[i] * 100 + "%"; bar[1].style.width = (a - x[i]) * 100 + "%";
+    const s = $(".stp b", r); s.textContent = P.h[i] + " 小時"; s.classList.toggle("on", P.h[i] > 0);
+    const [m, p] = $$(".stp button", r); m.disabled = P.h[i] === 0; p.disabled = left <= 0;
+    $(".pt b", r).textContent = f1(w[i] * a) + " 分"; $(".pt span", r).textContent = "＋" + g.toFixed(2);
+    r.classList.toggle("best", i === b);
+  });
+  $("#tl").textContent = `${st().n === "評分" ? "" : st().n + "，"}投完 ${used} 小時的總分`;
+  $("#total").textContent = f1(tot); $("#max").textContent = `／ ${C.full}${hasB ? `　加分 ${f1(bon)}／10` : ""}`;
+  $("#from").textContent = `原本 ${f1(base)}，多了 ${f1(tot - base)} 分`;
+  $("#left").innerHTML = b < 0 ? "每一項都滿分了。" : (left ? `還有 <b>${left}</b> 小時沒分。下一小時投` : "時數分完了。如果再多 1 小時，投") + `「<b class="hot" id="bn">${A[b][0]}</b>」最划算。`;
+  $("#one").disabled = left <= 0 || b < 0; $("#auto").disabled = b < 0;
+  const E = evenly(w.length, H), G = greedy(w, x, zero, T, H), tE = sum(w, x, E, T), tG = sum(w, x, G, T);
+  $("#cmp").innerHTML = `同樣 ${H} 小時${hasB ? "（含加分）" : ""}：平均分配 <b id="ce">${f1(tE)}</b> 分，照最划算的投 <b id="cg">${f1(tG)}</b> 分。`;
+  if (b >= 0) $("#now").textContent = `現在：${A[b][0]} ${C.top === 2 ? 2 : w[b]}×${pct(1 - after(x[b], P.h[b], T))}×${pct(1 - Math.pow(.5, 1 / T))}＝${gain(w[b], x[b], P.h[b], T).toFixed(2)} 分。`; else $("#now").textContent = "";
+  $("#dock b").textContent = `總分 ${f1(tot)}／${C.full}，剩 ${left} 小時`; $("#dock .s").textContent = b < 0 ? "每一項都滿分了" : `下一小時投「${A[b][0]}」最划算`;
+  const top = w.indexOf(Math.max(...w)); if (P.v[top] === C.top) seen.top = true;
+  $("#dock").hidden = totIn; upd();
+  if (talk) say(`總分 ${f1(tot)}，剩 ${left} 小時`);
+}
+const upd = tries($("#tries"), [
+  { t: "連按「投 1 小時到最划算」，看第幾次會換成另一項。", done: () => seen.swap },
+  { t: "先按「平均分配」記下總分，再按「全部投最划算」，差了幾分？", done: () => seen.even && seen.auto },
+  { t: "把第一項的自評拖到滿分，看最划算換成誰。權重最高的，不一定最該投。", done: () => seen.top }
+]);
+let totIn = true, lastB = null;
+$("#rows").addEventListener("input", e => { const r = e.target.closest(".row"); plan().v[+r.dataset.i] = +e.target.value; e.target.setAttribute("aria-valuetext", e.target.value + " 分"); lastB = null; render(); });
+$("#rows").addEventListener("click", e => { const b = e.target.closest("[data-d]"); if (!b) return; plan().h[+b.closest(".row").dataset.i] += +b.dataset.d; render(true); });
+$("#stages").addEventListener("click", e => { const b = e.target.closest("[data-s]"); if (b) { si = +b.dataset.s; lastB = null; fit(); build(); render(true); $(`[data-s="${si}"]`).focus({ preventScroll: true }); } });
+const fit = () => { if (C.stages.length) plan().h = trim(ws(), xs(), plan().h, T, H); };
+bindRange("H", v => v + " 小時", v => { H = v; fit(); render(); });
+bindRange("T", v => v + " 小時", v => { T = v; render(); });
+$("#one").addEventListener("click", () => { const b = best(ws(), xs(), plan().h, T); if (lastB !== null && lastB !== b) seen.swap = true; lastB = b; plan().h[b]++; render(true); });
+$("#auto").addEventListener("click", () => { seen.auto = true; plan().h = greedy(ws(), xs(), all().map(() => 0), T, H); render(true); });
+$("#even").addEventListener("click", () => { seen.even = true; plan().h = evenly(all().length, H); render(true); });
+$("#clear").addEventListener("click", () => { lastB = null; plan().h = all().map(() => 0); render(true); });
+$("#dock").addEventListener("click", () => $(".tot").scrollIntoView({ block: "center" }));
+
+/* ---------- 啟動 ---------- */
+tabs($("#comps"), id => { C = COMPS.find(c => "p-" + c.id === id); si = 0; lastB = null; $("#work").hidden = !C.stages.length; if (C.stages.length) { fit(); build(); } render(); });
+new IntersectionObserver(es => { totIn = es[0].isIntersecting; $("#dock").hidden = totIn || !C.stages.length; }, { threshold: .5 }).observe($(".tot"));
+let ih = innerHeight; addEventListener("resize", () => { if (Math.abs(innerHeight - ih) > 120 && C.stages.length) { ih = innerHeight; build(); render(); } });
+onSize($(".fig"), () => { if (C.stages.length) { build(); render(); } });
+
+/* ---------- 3. 自我測試：want 由 Python 或手算另外得出 ---------- */
+window.__selftest = () => [
+  check("差距 8 小時減半：0.4 → 0.7", after(.4, 8, 8), .7, 1e-12),
+  check("再投 4 小時", after(.4, 12, 8), 0.787867966, 1e-9),
+  check("權重 30、自評 3，第 1 小時", gain(30, .3, 0, 8), 1.742915093, 1e-9),
+  check("總統盃初審範例，未投時數（100 分部分）", sum([30, 28, 12, 30], [.6, .4, .2, .5], [0, 0, 0, 0], 8), 46.6, 1e-9),
+  check("總統盃社會影響力拆成 70％ 與 30％", [40 * .7, 40 * .3].map(v => +v.toFixed(6)), [COMPS[0].stages[0].items[1][1], COMPS[0].stages[0].items[2][1]]),
+  check("總統盃初審 20 小時最佳總和（動態規劃對照）", sum([30, 28, 12, 30, 5, 5], [.6, .4, .2, .5, .6, .3], greedy([30, 28, 12, 30, 5, 5], [.6, .4, .2, .5, .6, .3], [0, 0, 0, 0, 0, 0], 8, 20), 8), 70.63267182, 1e-7),
+  check("永續 20 小時最佳總和（動態規劃對照）", sum([30, 20, 20, 30], [.5, .6, .5, .3], greedy([30, 20, 20, 30], [.5, .6, .5, .3], [0, 0, 0, 0], 8, 20), 8), 67.31562102, 1e-7),
+  check("永續 20 小時平均分配", sum([30, 20, 20, 30], [.5, .6, .5, .3], evenly(4, 20), 8), 64.98533202, 1e-7),
+  check("權重一樣時先補最弱的", best(Array(10).fill(2), [.75, .5, .5, .25, .25, .25, .5, .75, .5, 0], Array(10).fill(0), 8), 9),
+  check("平均分配 20 小時給 6 項", evenly(6, 20), [4, 4, 3, 3, 3, 3]),
+  check("全部滿分就沒有可投的", best([30, 70], [1, 1], [0, 0], 8), -1),
+  check("各階段權重總和", COMPS.flatMap(c => c.stages.map(s => s.items.reduce((a, b) => a + b[1], 0))), [100, 100, 20, 100, 100, 100])
+];
+</script>
+</body>
+</html>

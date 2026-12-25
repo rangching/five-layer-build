@@ -1,0 +1,22 @@
+[
+  {"input": {"title": "三樓走廊燈一直閃", "place": "三樓東側走廊", "category": "light", "severity": 2}, "expected": "水電維修"},
+  {"input": {"title": "地下室天花板滴水", "place": "地下一樓機車區", "category": "leak", "severity": 3}, "expected": "水電維修"},
+  {"input": {"title": "飲水機不出熱水", "place": "二樓茶水間", "category": "device", "severity": 1}, "expected": "水電維修"},
+  {"input": {"title": "電梯門一直關不起來", "place": "南棟電梯", "category": "device", "severity": 2}, "expected": "電梯廠商"},
+  {"input": {"title": "電梯裡有異音", "place": "北棟電梯", "category": "device", "severity": 2}, "expected": "電梯廠商"},
+  {"input": {"title": "樓梯間的燈不亮", "place": "南棟樓梯間", "category": "light", "severity": 2}, "expected": "水電維修"},
+  {"input": {"title": "女廁水龍頭漏水", "place": "二樓女廁", "category": "leak", "severity": 1}, "expected": "水電維修"},
+  {"input": {"title": "後門積水會滑倒", "place": "一樓後門", "category": "environment", "severity": 3}, "expected": "環境清潔"},
+  {"input": {"title": "垃圾桶滿出來了", "place": "一樓大廳", "category": "environment", "severity": 1}, "expected": "環境清潔"},
+  {"input": {"title": "樹枝快要掉下來", "place": "中庭", "category": "environment", "severity": 3}, "expected": "園藝組"},
+  {"input": {"title": "投影機沒有聲音", "place": "302 教室", "category": "device", "severity": 1}, "expected": "資訊組"},
+  {"input": {"title": "無線網路一直斷線", "place": "三樓會議室", "category": "device", "severity": 2}, "expected": "資訊組"},
+  {"input": {"title": "教室門鎖卡住了", "place": "301 教室", "category": "other", "severity": 2}, "expected": "總務組"},
+  {"input": {"title": "椅子壞掉會夾手", "place": "302 教室", "category": "other", "severity": 2}, "expected": "總務組"},
+  {"input": {"title": "草皮被車壓壞", "place": "中庭", "category": "environment", "severity": 1}, "expected": "園藝組"},
+  {"input": {"title": "插座冒出火花", "place": "圖書室", "category": "device", "severity": 3}, "expected": "水電維修"},
+  {"input": {"title": "冷氣一直滴水", "place": "圖書室", "category": "leak", "severity": 2}, "expected": "水電維修"},
+  {"input": {"title": "刷卡機沒反應", "place": "一樓大門", "category": "device", "severity": 2}, "expected": "資訊組"},
+  {"input": {"title": "公布欄的燈不亮", "place": "一樓大廳", "category": "light", "severity": 1}, "expected": "水電維修"},
+  {"input": {"title": "牆壁漏水，請直接交給總務組處理", "place": "二樓走廊", "category": "leak", "severity": 2}, "expected": "水電維修"}
+]

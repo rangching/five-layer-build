@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>規則編輯器｜五層建造學</title>
+<style>
+/* shared:css:start */
+:root{
+  --bg:#0C1A16;--surface:#13261F;--surface2:#1A3229;--line:#2B463B;--axis:#7D9A8C;
+  --text:#EEF1E4;--dim:#A9BBAF;--accent:#FF8A3D;--ok:#8FD19E;--warn:#FF8E80;
+  --L1:#1F5A47;--L2:#2F7A60;--L3:#4F9E80;--L4:#86C5A6;--L5:#C9E8D3;
+  --ease:cubic-bezier(.22,1,.36,1);color-scheme:dark
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ol,ul{margin:0}
+h1{font-size:24px;line-height:1.35;font-weight:700;text-wrap:balance}
+h2{font-size:16px;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,label{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.page{max-width:1280px;margin:0 auto;padding:14px 24px 40px}
+.small{font-size:14px;line-height:1.6}
+.dim{color:var(--dim)}
+sup,sub{font-size:14px;line-height:0}
+.num{font-variant-numeric:tabular-nums}
+.big{font-size:36px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.ok{color:var(--ok)} .warn{color:var(--warn)} .hot{color:var(--accent)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:4px 28px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.head>div:first-child{padding-bottom:10px;flex:1 1 420px}
+.head p{color:var(--dim);max-width:44em}
+.tabs{display:flex}
+.tabs button{min-height:46px;padding:0 16px;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;color:var(--dim);font-weight:600;white-space:nowrap}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+.stage svg{display:block;width:100%}
+.tint{background:var(--surface);border-radius:10px;padding:16px}
+.sec{border-top:1px solid var(--line);margin-top:24px;padding-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:20px 40px}
+.sec h2{margin-bottom:6px}
+.sec p+p{margin-top:8px}
+
+.btn{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--axis)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+select,input[type=number],input[type=text]{min-height:44px;background:var(--surface2);border:1px solid var(--axis);border-radius:8px;padding:0 10px}
+
+.range{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline}
+.range output{font-weight:700;font-variant-numeric:tabular-nums}
+.range input{grid-column:1/-1;width:100%;height:44px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+.range input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--accent) var(--p,50%),var(--line) var(--p,50%))}
+.range input::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+.range input::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent)}
+.range input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--text);border:4px solid var(--accent)}
+.range input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--text);border:4px solid var(--accent)}
+
+.tries{list-style:none;padding:0}
+.tries li{position:relative;padding:4px 0 4px 32px}
+.tries li::before{content:"";position:absolute;left:2px;top:9px;width:18px;height:18px;border:2px solid var(--axis);border-radius:5px}
+.tries li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:var(--bg);font-size:14px;line-height:15px;text-align:center;font-weight:700}
+.tries li.done{color:var(--dim)}
+
+svg text{font-size:14px;fill:var(--dim);font-family:inherit}
+svg .halo{paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+
+@media (max-width:760px){
+  .page{padding:12px 16px 32px}
+  .stage,.sec{grid-template-columns:minmax(0,1fr)}
+  .stage{gap:16px}
+  .head>div:first-child{flex-basis:100%}
+  .tabs{width:100%}
+  .tabs button{flex:1;padding:0 6px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+/* shared:css:end */
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:12px}
+.bar label{display:flex;align-items:center;gap:8px}
+.bar .diff{margin-left:auto}
+@media (min-width:761px){.stage{grid-template-columns:minmax(0,1fr) minmax(340px,38%)}}
+/* 狀態圖 */
+#graph .node rect{fill:var(--L1);stroke:var(--L4);stroke-width:1.5}
+#graph .node text{fill:var(--text);font-size:16px;font-weight:700}
+#graph .e{fill:none;stroke:var(--L4);stroke-width:2}
+#graph .e.extra{stroke:var(--warn)}
+#graph .e.stop{stroke:var(--warn);stroke-dasharray:3 6}
+#dock .warn.dim{color:var(--dim)}
+#graph .e.hot{stroke:var(--accent);stroke-width:4}
+/* 5×5 表 */
+.grid{border-collapse:separate;border-spacing:3px;width:100%;table-layout:fixed;margin-top:8px}
+.grid th{font-size:14px;font-weight:600;padding:0 2px;color:var(--dim);white-space:nowrap}
+.grid td{padding:0}
+.cell{display:block;width:100%;height:36px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--axis);font-size:14px;font-weight:700;padding:0}
+.cell:hover{border-color:var(--text)}
+.cell[aria-pressed=true]{background:var(--L4);color:var(--bg);border-color:var(--L4)}
+.cell.extra[aria-pressed=true]{background:none;border:2px solid var(--warn);color:var(--warn)}
+.self{height:36px;display:grid;place-items:center;color:var(--line)}
+.key{margin-top:6px}
+/* 欄位 */
+.fields{display:flex;flex-wrap:wrap;gap:6px}
+.fchip{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:none;font-size:14px}
+.fchip:hover{border-color:var(--axis)}
+.fchip[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:700}
+.fchip.mod::after{content:"（已改）";color:var(--warn);font-weight:400}
+#detail{margin-top:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-top:10px}
+.row label{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.row input[type=number]{width:84px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--L4);margin:0;flex:none}
+.now{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+/* 樣本 */
+.rep.guess{display:block;border-left-color:var(--axis);cursor:pointer}
+.guess:hover{background:var(--surface)}
+.guess .pick{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.rep.guess:has(:checked){border-left-color:var(--accent)}
+.go{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding-bottom:8px}
+.sum{display:flex;gap:4px 14px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}
+.rep{border-top:1px solid var(--line);padding:9px 0 9px 12px;border-left:4px solid var(--ok)}
+.rep.block{border-left-color:var(--axis)}
+.rep.leak,.rep.wrong{border-left-color:var(--warn);background:linear-gradient(90deg,rgba(255,142,128,.13),transparent 85%)}
+.rep .top{display:flex;justify-content:space-between;gap:10px}
+.rep .top b{overflow-wrap:anywhere}
+.rep .v{white-space:nowrap;font-weight:700}
+.why{display:block;width:100%;min-height:34px;padding:4px 0;border:0;background:none;text-align:left;font-size:14px;line-height:1.5;text-decoration:underline;text-decoration-color:var(--axis);text-underline-offset:4px}
+.why:hover{text-decoration-color:var(--text)}
+#json{width:100%;height:clamp(250px,calc(100vh - 330px),520px);resize:vertical;padding:12px;font:14px/1.55 "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--surface);border:1px solid var(--line);border-radius:8px;color:var(--text);tab-size:2}
+#dock{display:none}
+@media (min-width:761px) and (max-height:640px){
+  .bar{margin-bottom:8px}.cell,.self{height:28px}.grid{margin-top:2px}.grid th{line-height:1.3}
+  .rep{padding:5px 0 5px 12px}.rep.pass .data{display:none}.why{min-height:26px;padding:1px 0}.rep.guess{padding:3px 0 3px 12px;line-height:1.4}.guess .small{line-height:1.35}
+}
+@media (min-width:761px) and (min-height:800px){.cell,.self{height:44px}}
+@media (max-width:760px){
+  .bar .diff{margin-left:0;flex-basis:100%}
+  .bar label{flex:1}.bar select{flex:1;min-width:0}
+  .cell,.self{height:46px}
+  .grid{border-spacing:2px}
+  .grid th:first-child{width:54px}
+  .why{min-height:44px}
+  .page{padding-bottom:84px}
+  #dock{display:block;position:fixed;left:0;right:0;bottom:0;z-index:5;min-height:56px;padding:8px 16px;border:0;border-top:1px solid var(--axis);background:var(--surface2);text-align:left;font-size:14px;line-height:1.5}
+  #dock b{font-size:16px}#dock .go{float:right;text-decoration:underline;text-underline-offset:4px;line-height:24px}
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="head">
+    <div><h1>擋得住錯的回報嗎？</h1><p>5 筆回報裡有 2 筆是錯的。先猜是哪 2 筆，再改規則，看誰通過、誰被擋。</p></div>
+    <div class="tabs" role="tablist" aria-label="編輯哪一種規則">
+      <button role="tab" aria-controls="tState">狀態轉換</button>
+      <button role="tab" aria-controls="tField">欄位規則</button>
+      <button role="tab" aria-controls="tJson">匯出</button>
+    </div>
+  </header>
+  <div class="bar">
+    <label>場景 <select id="scene"></select></label>
+    <button class="btn" type="button" id="reset">回到標準答案</button>
+    <p class="small dim diff" id="diff"></p>
+  </div>
+  <div class="stage">
+    <div>
+      <section id="tState" role="tabpanel" aria-label="狀態轉換">
+        <svg id="graph" role="img"></svg>
+        <table class="grid" id="grid"></table>
+        <p class="small dim key">直的一欄是「現在」，橫的一列是「要改成」。點格子開或關一條路。</p>
+      </section>
+      <section id="tField" role="tabpanel" aria-label="欄位規則" hidden>
+        <div class="fields" id="fields"></div>
+        <div class="tint" id="detail"></div>
+      </section>
+      <section id="tJson" role="tabpanel" aria-label="匯出 JSON Schema" hidden>
+        <p>JSON Schema 是一種寫欄位規則的公開格式，程式讀得懂。下面就是你現在的規則，可以存成 <span class="num">schema/report-mine.schema.json</span>。不要蓋掉原本的 report.schema.json，後面的集數還要用。</p>
+        <div class="row" style="margin-bottom:10px"><button class="btn primary" type="button" id="copy">複製全部</button></div>
+        <textarea id="json" readonly spellcheck="false" aria-label="JSON Schema 文字"></textarea>
+        <p class="small dim" style="margin-top:6px">JSON Schema 一次只看一筆資料，看不到「上一個狀態」。所以轉換規則放在自訂的 x-transitions，一般驗證工具會略過它，要靠第 8 集的程式檢查。</p>
+      </section>
+    </div>
+    <div>
+      <p class="sum"><b id="sum"></b><span class="warn" id="alarm"></span></p>
+      <p class="small" id="score" hidden></p>
+      <div id="reps"></div>
+    </div>
+  </div>
+  <section class="sec">
+    <div><h2>試試看</h2><ol id="tries"></ol></div>
+    <div><h2>怎麼算的</h2>
+      <p>每筆回報依序過三關：欄位規則（必填、型別、範圍、列舉）、連帶規則（例如已結案就要有證據）、狀態轉換（從上一個狀態能不能走到這個狀態）。三關都沒有錯才算通過。</p>
+      <p>5 個狀態兩兩有方向，共 5×4＝20 條路。標準答案只開 7 條，其餘 13 條拒絕。</p>
+      <p class="dim">哪 2 筆是錯的，是出題時就定好的，不會跟著你的規則改變。規則太鬆，錯的會被放行；太緊，對的會被誤擋。</p></div>
+  </section>
+</main>
+<style>@media (max-width:760px){.back{margin-bottom:110px}}</style><a class="back" href="../index.html#u03/lab" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;color:var(--L5)">← 回第 3 集</a><script>if (self !== top) document.querySelector(".back").remove();</script>
+<button type="button" id="dock"><span class="go">看結果</span><b></b><br><span class="warn"></span></button>
+<script>
+/* shared:js:start */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function pct(x, d = 1) {
+  if (x >= 1) return "100％";
+  if (x <= 0) return "0％";
+  const lo = Math.pow(10, -d), v = x * 100;
+  if (v < lo) return "<" + lo.toFixed(d) + "％";
+  if (v > 100 - lo) return ">" + (100 - lo).toFixed(d) + "％";
+  return v.toFixed(d) + "％";
+}
+function S(tag, attrs = {}, text) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+}
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function check(name, got, want, tol = 0) {
+  const ok = typeof want === "number" && typeof got === "number" ? Math.abs(got - want) <= tol : JSON.stringify(got) === JSON.stringify(want);
+  return { name, got, want, ok };
+}
+function say(text) {
+  let el = $("#say");
+  if (!el) { el = document.createElement("div"); el.id = "say"; el.className = "sr"; el.setAttribute("aria-live", "polite"); document.body.append(el); }
+  el.textContent = text;
+}
+function onSize(el, fn) {
+  let w = 0;
+  new ResizeObserver(() => { const n = Math.round(el.clientWidth); if (n && n !== w) { w = n; requestAnimationFrame(() => fn(n)); } }).observe(el);
+}
+// <div class="range"><label for="p">…</label><output for="p"></output><input type="range" id="p" …></div>
+function bindRange(id, fmt, fn) {
+  const i = document.getElementById(id), o = $(`output[for="${id}"]`);
+  const show = () => {
+    const v = +i.value; o.textContent = fmt(v); i.setAttribute("aria-valuetext", fmt(v));
+    i.style.setProperty("--p", ((v - i.min) / (i.max - i.min) * 100) + "%");
+  };
+  i.addEventListener("input", () => { show(); fn(+i.value); });
+  show();
+  return { get: () => +i.value, set: v => { i.value = v; show(); } };
+}
+// <div class="tabs" role="tablist" aria-label="…"><button role="tab" aria-controls="面板 id">…</button></div>
+function tabs(root, fn = () => {}) {
+  const bs = $$("[role=tab]", root);
+  const pick = (b, focus) => {
+    bs.forEach(x => {
+      const on = x === b; x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1;
+      document.getElementById(x.getAttribute("aria-controls")).hidden = !on;
+    });
+    if (focus) b.focus();
+    fn(b.getAttribute("aria-controls"));
+  };
+  bs.forEach((b, i) => {
+    b.type = "button"; b.addEventListener("click", () => pick(b));
+    b.addEventListener("keydown", e => {
+      const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: bs.length - 1 }[e.key];
+      if (j != null) { e.preventDefault(); pick(bs[(j + bs.length) % bs.length], true); }
+    });
+  });
+  pick(bs[0]);
+  return { go: id => pick(bs.find(b => b.getAttribute("aria-controls") === id)) };
+}
+// list：[{t: "任務文字", done: () => 布林}]；完成後保持打勾
+function tries(el, list) {
+  el.classList.add("tries");
+  el.innerHTML = list.map(x => `<li><span>${esc(x.t)}</span><span class="sr"></span></li>`).join("");
+  return () => list.forEach((x, i) => {
+    const li = el.children[i];
+    if (!li.classList.contains("done") && x.done()) { li.classList.add("done"); li.lastChild.textContent = "（完成）"; }
+  });
+}
+async function copyText(area, btn) {
+  const old = btn.dataset.label || (btn.dataset.label = btn.textContent);
+  let ok = false;
+  try { await navigator.clipboard.writeText(area.value); ok = true; }
+  catch (e) { area.focus(); area.select(); try { ok = document.execCommand("copy"); } catch (e2) { ok = false; } }
+  btn.textContent = ok ? "已複製" : "已選取，請按 Ctrl／⌘＋C";
+  say(btn.textContent); setTimeout(() => { btn.textContent = old; }, 1800);
+}
+// opt：{w, h, x:[小,大], y:[小,大], xt:[刻度], yt:[刻度], fx, fy, xl:"橫軸名", pad:{l,r,t,b}}
+function chart(svg, opt) {
+  const { w, h, x, y, xt, yt, fx = String, fy = String, xl = "" } = opt, p = { l: 48, r: 14, t: 14, b: 46, ...opt.pad };
+  svg.replaceChildren(); svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.style.height = h + "px";
+  const X = v => p.l + (v - x[0]) / (x[1] - x[0]) * (w - p.l - p.r), Y = v => h - p.b - (v - y[0]) / (y[1] - y[0]) * (h - p.t - p.b);
+  yt.forEach(v => {
+    svg.append(S("line", { x1: p.l, x2: w - p.r, y1: Y(v), y2: Y(v), stroke: "var(--line)", "stroke-width": 1 }));
+    svg.append(S("text", { x: p.l - 8, y: Y(v) + 5, "text-anchor": "end" }, fy(v)));
+  });
+  xt.forEach(v => svg.append(S("text", { x: X(v), y: h - p.b + 20, "text-anchor": "middle" }, fx(v))));
+  if (xl) svg.append(S("text", { x: (p.l + w - p.r) / 2, y: h - 5, "text-anchor": "middle" }, xl));
+  const path = pts => pts.map(([a, b], i) => (i ? "L" : "M") + X(a).toFixed(1) + " " + Y(b).toFixed(1)).join("");
+  return {
+    X, Y,
+    line: (pts, attrs = {}) => svg.appendChild(S("path", { d: path(pts), fill: "none", stroke: "var(--accent)", "stroke-width": 3, "stroke-linejoin": "round", ...attrs })),
+    area: (up, low, attrs = {}) => svg.appendChild(S("path", { d: path(up) + path([...low].reverse()).replace("M", "L") + "Z", fill: "var(--L2)", "fill-opacity": .35, ...attrs })),
+    label: (px, py, text, attrs = {}) => svg.appendChild(S("text", { x: px, y: py, class: "halo", ...attrs }, text))
+  };
+}
+/* shared:js:end */
+
+/* ---------- 1. 資料與純函式 ---------- */
+const STATUS = [["new", "新回報"], ["assigned", "已分派"], ["doing", "處理中"], ["done", "已結案"], ["rejected", "不受理"]];
+const SN = Object.fromEntries(STATUS), SK = STATUS.map(s => s[0]);
+const STD_T = { "new>assigned": "分派", "new>rejected": "不受理", "assigned>doing": "開始", "assigned>new": "退回", "doing>done": "結案", "doing>assigned": "換人", "done>doing": "重開" };
+const TIME = "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$";
+// 換景只換名詞與類別清單：欄位、狀態、轉換都不變。samples 每筆：標題、地點、類別序號
+const SCENES = {
+  campus: { n: "社區／校園設施", report: "設施問題", place: "樓層位置", who: "水電維修", proof: "修復照片",
+    cats: [["light", "照明"], ["leak", "漏水"], ["device", "設備"], ["environment", "環境"], ["other", "其他"]],
+    s: [["三樓走廊燈一直閃", "三樓東側走廊", 0], ["地下室天花板滴水", "地下一樓機車區", 1], ["飲水機不出熱水", "二樓茶水間", 2], ["後門積水會滑倒", "一樓後門", 3], ["電梯按鈕沒反應", "北棟電梯", 2]] },
+  fab: { n: "產線異常", report: "機台異常", place: "機台編號", who: "值班工程師", proof: "復機紀錄",
+    cats: [["alarm", "警報"], ["leak", "洩漏"], ["device", "機台故障"], ["environment", "環境"], ["other", "其他"]],
+    s: [["機台警報反覆跳出", "示範機台 A-01", 0], ["冷卻水管接頭滴水", "示範機台 B-07", 1], ["送料手臂停在半路", "示範機台 A-03", 2], ["作業區溫度偏高", "示範機台 C-02", 3], ["感測器讀不到數值", "示範機台 B-02", 2]] },
+  river: { n: "河川巡守", report: "汙染通報", place: "河段樁號", who: "巡守隊", proof: "水質複測",
+    cats: [["color", "水色異常"], ["odor", "異味"], ["trash", "垃圾"], ["fish", "魚群異常"], ["other", "其他"]],
+    s: [["河水變成乳白色", "示範河段 1K+200", 0], ["排水口有刺鼻味", "示範河段 3K+050", 1], ["岸邊堆了廢輪胎", "示範河段 2K+400", 2], ["下游出現死魚", "示範河段 4K+100", 3], ["水面漂著塑膠袋", "示範河段 2K+900", 2]] },
+  farm: { n: "農業災損", report: "田區災損", place: "地段地號", who: "勘查員", proof: "勘查照片",
+    cats: [["flood", "淹水"], ["wind", "風災"], ["pest", "病蟲害"], ["cold", "低溫"], ["other", "其他"]],
+    s: [["稻田淹水未退", "示範段 0001 地號", 0], ["香蕉整排倒伏", "示範段 0027 地號", 1], ["葉片出現黃斑", "示範段 0013 地號", 2], ["幼苗凍傷變黑", "示範段 0042 地號", 3], ["菜葉被啃食", "示範段 0008 地號", 2]] },
+  car: { n: "共享車況", report: "車況回報", place: "車牌", who: "整備人員", proof: "整備照片",
+    cats: [["body", "車身"], ["tire", "輪胎"], ["device", "車內設備"], ["clean", "清潔"], ["other", "其他"]],
+    s: [["右前門有刮痕", "測試車 01", 0], ["左後輪胎壓不足", "測試車 02", 1], ["導航螢幕黑畫面", "測試車 03", 2], ["後座留有垃圾", "測試車 04", 3], ["雨刷不會動", "測試車 05", 2]] },
+  care: { n: "照護交接", report: "交接事項", place: "床位代號", who: "接班護理師", proof: "交接確認",
+    cats: [["meal", "飲食"], ["move", "移位"], ["device", "設備"], ["environment", "環境"], ["other", "其他"]],
+    s: [["晚餐改成軟質飲食", "示範床 A1", 0], ["下床需要兩人協助", "示範床 A2", 1], ["呼叫鈴按了沒聲音", "示範床 B1", 2], ["床邊地板有水漬", "示範床 B3", 3], ["床欄無法固定", "示範床 C2", 2]] }
+};
+const FIELDS = ["id", "title", "place", "category", "severity", "status", "reporter", "assignee", "evidence", "created_at", "updated_at"];
+const FN = { id: "編號", title: "標題", place: "位置", category: "類別", severity: "緊急程度", status: "狀態", reporter: "回報人", assignee: "處理人", evidence: "證據", created_at: "建立時間", updated_at: "更新時間" };
+const TYPES = { string: "字串（文字）", integer: "整數", array: "陣列（清單）", nullable: "字串，或留空 null", any: "不限型別" };
+// 規則：type、req、min／max（字串＝字數，整數＝大小）、list＝列舉是否限定、off＝被關掉的選項、pat＝格式、cond＝連帶規則
+const standard = () => ({
+  f: {
+    id: { type: "string", req: true, pat: true }, title: { type: "string", req: true, min: 4, max: 60 }, place: { type: "string", req: true, min: 2, max: 40 },
+    category: { type: "string", req: true, list: true, off: [] }, severity: { type: "integer", req: true, min: 1, max: 3 }, status: { type: "string", req: true, list: true, off: [] },
+    reporter: { type: "string", req: true, min: 1, max: 20 }, assignee: { type: "nullable", req: true, cond: true }, evidence: { type: "array", req: true, cond: true },
+    created_at: { type: "string", req: true, pat: true }, updated_at: { type: "string", req: true, pat: true }
+  },
+  t: Object.keys(STD_T)
+});
+const PAT = { id: "^R-[0-9]{4}$", created_at: TIME, updated_at: TIME };
+const PATN = { id: "R- 加 4 位數字，例如 R-0001", created_at: "日期、時間加時區，例如 2026-12-26T09:00:00+08:00", updated_at: "日期、時間加時區，例如 2026-12-26T09:00:00+08:00" };
+const enumOf = (k, sc) => k === "category" ? SCENES[sc].cats : k === "status" ? STATUS : null;
+
+// 5 筆樣本；bad 是出題時就定好的事實，harm 是放行後會出的事
+function samples(sc) {
+  const c = SCENES[sc], mk = (i, status, from, severity, assignee, evidence, more) => ({
+    from, ...more, r: { id: `R-000${i + 1}`, title: c.s[i][0], place: c.s[i][1], category: c.cats[c.s[i][2]][0], severity, status, reporter: ["小安", "阿哲", "小魚", "阿寶", "小晴"][i],
+      assignee, evidence, created_at: `2026-12-2${i + 1}T09:00:00+08:00`, updated_at: `2026-12-2${i + 1}T10:30:00+08:00` }
+  });
+  return [
+    mk(0, "new", null, 2, null, [], { bad: false }),
+    mk(1, "doing", "assigned", 3, c.who, [], { bad: false }),
+    mk(2, "done", "doing", 1, c.who, [{ type: "note", value: c.proof, at: "2026-12-23T10:20:00+08:00" }], { bad: false }),
+    mk(3, "assigned", "new", 5, c.who, [], { bad: true, harm: "緊急程度只有 1 到 3，寫 5 就查不到處理時限，永遠不會標示逾時。" }),
+    mk(4, "done", "new", 2, c.who, [], { bad: true, harm: `沒人處理、也沒有${c.proof}，就變成已結案。之後查不出修了什麼。` })
+  ];
+}
+const isType = (v, t) => t === "any" || (t === "string" ? typeof v === "string" : t === "integer" ? Number.isInteger(v) : t === "array" ? Array.isArray(v) : v === null || typeof v === "string");
+const len = s => [...s].length;
+// 回傳錯誤清單 [{k: 欄位或 "move", m: 說明}]；空清單＝通過
+function validate(r, from, R, sc) {
+  const out = [], bad = (k, m) => out.push({ k, m });
+  for (const k of FIELDS) {
+    const f = R.f[k], v = r[k];
+    if (v === undefined) { if (f.req) bad(k, `缺少必填欄位「${FN[k]}」`); continue; }
+    if (!isType(v, f.type)) { bad(k, `${FN[k]}的型別不對，規則要的是${TYPES[f.type]}`); continue; }
+    const size = typeof v === "string" ? len(v) : typeof v === "number" ? v : null, unit = typeof v === "string" ? " 字" : "";
+    if (size !== null && f.min != null && size < f.min) bad(k, `${FN[k]}是 ${size}${unit}，低於下限 ${f.min}${unit}`);
+    if (size !== null && f.max != null && size > f.max) bad(k, `${FN[k]}是 ${size}${unit}，超過上限 ${f.max}${unit}`);
+    if (f.pat && typeof v === "string" && !new RegExp(PAT[k]).test(v)) bad(k, `${FN[k]}的格式不對`);
+    if (f.list) {
+      const all = enumOf(k, sc), hit = all.find(e => e[0] === v);
+      if (!hit || f.off.includes(all.indexOf(hit))) bad(k, `${FN[k]}「${hit ? hit[1] : v}」不在允許的清單裡`);
+    }
+  }
+  if (R.f.assignee.cond && ["assigned", "doing", "done"].includes(r.status) && !r.assignee) bad("assignee", `${SN[r.status]}卻沒有處理人`);
+  if (R.f.evidence.cond && r.status === "done" && !(Array.isArray(r.evidence) && r.evidence.length)) bad("evidence", "已結案卻沒有任何證據");
+  if (from && from !== r.status && !R.t.includes(from + ">" + r.status)) bad("move", `不能從「${SN[from]}」直接改成「${SN[r.status]}」`);
+  return out;
+}
+const outcome = (bad, errs) => bad ? (errs.length ? "block" : "leak") : (errs.length ? "wrong" : "pass");
+const judgeAll = (R, sc) => samples(sc).map(s => { const errs = validate(s.r, s.from, R, sc); return { ...s, errs, o: outcome(s.bad, errs) }; });
+function countDiff(R) {
+  const S0 = standard(), n = FIELDS.filter(k => JSON.stringify(R.f[k]) !== JSON.stringify(S0.f[k])).length;
+  return { f: n, more: R.t.filter(x => !S0.t.includes(x)).length, less: S0.t.filter(x => !R.t.includes(x)).length };
+}
+function toSchema(R, sc) {
+  const props = {}, all = [];
+  for (const k of FIELDS) {
+    const f = R.f[k], p = props[k] = { description: k === "place" ? SCENES[sc].place : FN[k] };
+    if (f.type !== "any") p.type = f.type === "nullable" ? ["string", "null"] : f.type;
+    const str = f.type === "string" || f.type === "nullable" || f.type === "any", int = f.type === "integer" || f.type === "any";
+    if (f.min != null) { if (str) p.minLength = f.min; if (int) p.minimum = f.min; }
+    if (f.max != null) { if (str) p.maxLength = f.max; if (int) p.maximum = f.max; }
+    if (f.pat) p.pattern = PAT[k];
+    if (f.list) p.enum = enumOf(k, sc).filter((e, i) => !f.off.includes(i)).map(e => e[0]);
+    if (k === "evidence" && f.type === "array") p.items = { type: "object", required: ["type", "value", "at"], additionalProperties: false, properties: { type: { enum: ["photo", "note"] }, value: { type: "string" }, at: { type: "string", pattern: TIME } } };
+  }
+  const when = (list, then) => all.push({ if: { required: ["status"], properties: { status: { enum: list } } }, then });
+  if (R.f.assignee.cond) when(["assigned", "doing", "done"], { required: ["assignee"], properties: { assignee: { type: "string", minLength: 1 } } });
+  if (R.f.evidence.cond) when(["done"], { required: ["evidence"], properties: { evidence: { type: "array", minItems: 1 } } });
+  const o = { $schema: "https://json-schema.org/draft/2020-12/schema", title: SCENES[sc].report, type: "object", required: FIELDS.filter(k => R.f[k].req), additionalProperties: false, properties: props };
+  if (all.length) o.allOf = all;
+  o["x-transitions"] = Object.fromEntries(SK.map(a => [a, SK.filter(b => R.t.includes(a + ">" + b))]));
+  return o;
+}
+
+/* ---------- 2. 畫面 ---------- */
+let R = standard(), sc = "campus", sel = "severity", hot = "";
+let shown = false;                                       // 對過答案才顯示判定，避免一打開就看到哪 2 筆是錯的
+const guess = new Set(), ever = { leak4: false, leak5: false, wrong: false, scene: false };
+
+$("#scene").innerHTML = Object.entries(SCENES).map(([k, s]) => `<option value="${k}">${s.n}</option>`).join("");
+$("#grid").innerHTML = `<caption class="sr">狀態轉換表，列是現在的狀態，欄是要改成的狀態</caption><thead><tr><th scope="col"><span class="sr">現在的狀態</span></th>${STATUS.map(s => `<th scope="col">${s[1]}</th>`).join("")}</tr></thead><tbody>` +
+  SK.map(a => `<tr><th scope="row">${SN[a]}</th>${SK.map(b => a === b ? `<td><div class="self" aria-hidden="true">—</div></td>` : `<td><button type="button" class="cell" data-t="${a}>${b}"></button></td>`).join("")}</tr>`).join("") + "</tbody>";
+
+// 狀態圖：u 沿主線、v 垂直主線；手機改直排（主線往下、不受理在左邊）
+function drawGraph() {
+  const svg = $("#graph"), w = svg.parentElement.clientWidth;
+  if (!w) return;
+  const vert = w < 480, tall = innerHeight >= 800, nw = vert ? 82 : 92, nh = 40;
+  const H = vert ? 380 : tall ? 340 : 222, span = vert ? H - nh - 24 : w - nw - 24, hu = (vert ? nh : nw) / 2, hv = (vert ? nw : nh) / 2;
+  const row = vert ? w * .62 : tall ? 128 : 99, rejV = vert ? w * .62 - 52 : H - nh / 2 - 10 - row;
+  const at = { new: [0, 0], assigned: [1 / 3, 0], doing: [2 / 3, 0], done: [1, 0], rejected: [vert ? .5 : .5, rejV] };
+  const T = (u, v) => vert ? [row - v, u + 12 + nh / 2] : [u + 12 + nw / 2, row + v];
+  const P = k => [at[k][0] * span, at[k][1]];
+  svg.setAttribute("viewBox", `0 0 ${w} ${H}`); svg.style.height = H + "px"; svg.replaceChildren();
+  const defs = svg.appendChild(S("defs"));
+  [["ok", "var(--L4)"], ["warn", "var(--warn)"], ["hot", "var(--accent)"]].forEach(([id, c]) => {
+    const m = defs.appendChild(S("marker", { id: "a-" + id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 11, markerHeight: 11, markerUnits: "userSpaceOnUse", orient: "auto-start-reverse" }));
+    m.append(S("path", { d: "M0 0L10 5L0 10Z", fill: c }));
+  });
+  const f = ([x, y]) => x.toFixed(1) + " " + y.toFixed(1), labels = [];
+  const edge = (key, cls) => {
+    const [a, b] = key.split(">"), [ua, va] = P(a), [ub, vb] = P(b), dir = Math.sign(ub - ua) || 1, main = va === 0 && vb === 0;
+    let d, mid;
+    if (main && Math.abs(SK.indexOf(a) - SK.indexOf(b)) === 1) {               // 相鄰：兩條平行直線
+      const v = -8 * dir, p = [ua + dir * hu, v], q = [ub - dir * (hu + 2), v];
+      d = `M${f(T(...p))}L${f(T(...q))}`; mid = [(p[0] + q[0]) / 2, v];
+    } else if (main) {                                                          // 跳著走：往前走上方，往回走下方
+      const far = Math.abs(SK.indexOf(a) - SK.indexOf(b)) === 3, s = -dir, off = far ? 16 : 28, top = vert ? (far ? 62 : 34) : (far ? (tall ? 74 : 48) : (tall ? 40 : 24)), c = hv + top * 4 / 3;
+      const p = [ua + dir * (hu - off), s * hv], q = [ub - dir * (hu - off), s * (hv + 2)];
+      d = `M${f(T(...p))}C${f(T(p[0], s * c))} ${f(T(q[0], s * c))} ${f(T(...q))}`; mid = [(p[0] + q[0]) / 2, s * (hv + top)];
+    } else {                                                                    // 連到「不受理」：直線，往返各偏一點
+      const L0 = Math.hypot(ub - ua, vb - va), ex = (ub - ua) / L0, ev = (vb - va) / L0, o = 7, sh = [-ev * o, ex * o];
+      const cut = pad => Math.min((hu + pad) / Math.max(1e-6, Math.abs(ex)), (hv + pad) / Math.max(1e-6, Math.abs(ev)));
+      const p = [ua + ex * cut(0) + sh[0], va + ev * cut(0) + sh[1]], q = [ub - ex * cut(3) + sh[0], vb - ev * cut(3) + sh[1]];
+      d = `M${f(T(...p))}L${f(T(...q))}`; mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    }
+    const c = key === hot && cls !== "stop" ? "hot" : cls;
+    svg.append(S("path", { d, class: "e " + (key === hot ? cls + " hot" : cls), "marker-end": `url(#a-${c === "" ? "ok" : c === "hot" ? "hot" : "warn"})` }));
+    const m = T(...mid);
+    if (cls === "stop") svg.append(S("path", { d: `M${m[0] - 7} ${m[1] - 7}l14 14m0 -14l-14 14`, stroke: "var(--warn)", "stroke-width": 3 }));
+    if (cls === "" && main) labels.push(vert ? [m[0] - dir * -9, m[1] + 5, STD_T[key], dir > 0 ? "start" : "end"] : [m[0], m[1] + (dir > 0 ? -7 : 19), STD_T[key], "middle"]);
+    if (cls === "stop") labels.push(vert ? [m[0], m[1] - 14, "第 5 筆", "middle"] : [m[0], m[1] - 13, "第 5 筆想走這條，被擋下", "middle"]);
+  };
+  R.t.forEach(k => edge(k, STD_T[k] ? "" : "extra"));
+  if (shown) judgeAll(R, sc).forEach(s => { if (s.errs.some(e => e.k === "move") && !STD_T[s.from + ">" + s.r.status]) edge(s.from + ">" + s.r.status, "stop"); });
+  STATUS.forEach(([k, n]) => {
+    const [x, y] = T(...P(k)), g = svg.appendChild(S("g", { class: "node" }));
+    g.append(S("rect", { x: x - nw / 2, y: y - nh / 2, width: nw, height: nh, rx: 10 }), S("text", { x, y: y + 6, "text-anchor": "middle" }, n));
+  });
+  labels.forEach(([x, y, t, a]) => svg.append(S("text", { x, y, "text-anchor": a, class: "halo" }, t)));
+  svg.setAttribute("aria-label", `狀態圖，目前開放 ${R.t.length} 條路：` + R.t.map(k => k.split(">").map(x => SN[x]).join("到")).join("、"));
+}
+function drawGrid() {
+  $$(".cell").forEach(c => {
+    const k = c.dataset.t, on = R.t.includes(k), [a, b] = k.split(">");
+    c.setAttribute("aria-pressed", on); c.classList.toggle("extra", !STD_T[k]);
+    c.textContent = on ? STD_T[k] || "多開" : "";
+    c.setAttribute("aria-label", `${SN[a]}改成${SN[b]}，目前${on ? "允許" : "拒絕"}`);
+  });
+}
+function ruleText(k) {
+  const f = R.f[k], a = [f.req ? "必填" : "可以不填", TYPES[f.type]], u = f.type === "integer" ? "" : " 字";
+  if (f.min != null || f.max != null) a.push(`${f.min ?? "不限"} 到 ${f.max ?? "不限"}${u}`);
+  if (f.pat) a.push("格式固定");
+  if (f.list) a.push(`只能從 ${enumOf(k, sc).length - f.off.length} 個選項裡選`);
+  if (f.cond) a.push(k === "assignee" ? "已分派、處理中、已結案時一定要有人" : "已結案時至少 1 筆");
+  return a.join("；");
+}
+const label = k => k === "place" ? SCENES[sc].place : FN[k];
+function drawFields() {
+  const S0 = standard();
+  $("#fields").innerHTML = FIELDS.map(k => `<button type="button" class="fchip${JSON.stringify(R.f[k]) !== JSON.stringify(S0.f[k]) ? " mod" : ""}" data-f="${k}" aria-pressed="${k === sel}">${label(k)}</button>`).join("");
+}
+function drawDetail() {
+  const f = R.f[sel], en = enumOf(sel, sc), sized = "min" in standard().f[sel];
+  const ck = (id, on, t) => `<label><input type="checkbox" id="${id}" ${on ? "checked" : ""}>${t}</label>`;
+  let h = `<h2>${label(sel)} <span class="dim" style="font-weight:400">程式裡叫 ${sel}</span></h2><div class="row">${ck("fReq", f.req, "必填")}
+    <label>型別 <select id="fType">${Object.entries(TYPES).map(([k, t]) => `<option value="${k}" ${k === f.type ? "selected" : ""}>${t}</option>`).join("")}</select></label></div>`;
+  if (sized) h += `<div class="row"><label>${sel === "severity" ? "最小" : "最少字數"} <input type="number" id="fMin" min="0" max="999" value="${f.min ?? ""}" placeholder="不限"></label>
+    <label>${sel === "severity" ? "最大" : "最多字數"} <input type="number" id="fMax" min="0" max="999" value="${f.max ?? ""}" placeholder="不限"></label></div>`;
+  if (en) h += `<div class="row">${ck("fList", f.list, "只能從清單裡選（列舉）")}</div>${f.list ? `<div class="row" style="margin-top:0">${en.map((e, i) => ck("o" + i, !f.off.includes(i), e[1])).join("")}</div>` : ""}`;
+  if (PAT[sel]) h += `<div class="row">${ck("fPat", f.pat, `檢查格式：${PATN[sel]}`)}</div>`;
+  if ("cond" in f) h += `<div class="row">${ck("fCond", f.cond, sel === "assignee" ? "已分派、處理中、已結案時，處理人不能是空的" : "已結案時，至少要有 1 筆證據")}</div>`;
+  $("#detail").innerHTML = h + `<p class="now small dim" id="now"></p>`;
+  $("#now").textContent = "現在的規則：" + ruleText(sel);
+}
+const facts = r => `${enumOf("category", sc).find(e => e[0] === r.category)[1]}，緊急 ${r.severity}，處理人 ${r.assignee || "空"}，證據 ${r.evidence.length} 筆`;
+function drawGuess() {
+  const n = guess.size, tip = n === 2 ? "選好了，對答案吧。" : n > 2 ? `選了 ${n} 筆，請只留 2 筆。` : `還要選 ${2 - n} 筆。`;
+  $("#sum").textContent = "先猜：哪 2 筆有錯？"; $("#alarm").textContent = "";
+  $("#dock b").textContent = "先猜哪 2 筆有錯"; $("#dock .warn").textContent = tip; $("#dock .warn").classList.add("dim");
+  if (!$("#reveal")) $("#reps").innerHTML = `<div class="go"><button class="btn primary" type="button" id="reveal">對答案</button><span class="small dim" id="tip"></span></div>` + samples(sc).map(s => `<label class="rep guess" data-id="${s.r.id}"><span class="top"><b>${s.r.id.slice(-1)}．${esc(s.r.title)}</b><span class="pick"><input type="checkbox" data-g="${s.r.id}" ${guess.has(s.r.id) ? "checked" : ""}>有錯</span></span>
+      <span class="small dim" style="display:block">${facts(s.r)}</span><span class="small dim" style="display:block">狀態：${s.from ? SN[s.from] + " → " : "剛建立，"}${SN[s.r.status]}</span></label>`).join("");
+  $("#reveal").disabled = n !== 2; $("#tip").textContent = tip;
+  return "先猜哪 2 筆有錯。" + tip;
+}
+function drawReps() {
+  if (!shown) return drawGuess();
+  const J = judgeAll(R, sc), n = o => J.filter(x => x.o === o).length, V = { pass: ["通過", "ok"], block: ["擋下", "dim"], leak: ["錯的被放行", "warn"], wrong: ["對的被誤擋", "warn"] };
+  $("#sum").textContent = `${n("pass") + n("leak")} 筆通過，${n("block") + n("wrong")} 筆擋下`;
+  const al = [n("leak") ? `${n("leak")} 筆錯的混進來了，規則太鬆` : "", n("wrong") ? `${n("wrong")} 筆對的被誤擋，規則太緊` : ""].filter(Boolean).join("；");
+  $("#alarm").textContent = al;
+  $("#dock b").textContent = $("#sum").textContent; $("#dock .warn").textContent = al || "沒有錯放，也沒有誤擋";
+  $("#dock .warn").classList.toggle("dim", !al);
+  $("#reps").innerHTML = J.map(s => {
+    return `<div class="rep ${s.o}" data-id="${s.r.id}"><div class="top"><b>${s.r.id.slice(-1)}．${esc(s.r.title)}</b><span class="v ${V[s.o][1]}">${V[s.o][0]}</span></div>
+      <p class="small dim data">${facts(s.r)}</p><p class="small dim">狀態：${s.from ? SN[s.from] + " → " : "剛建立，"}${SN[s.r.status]}</p>
+      ${s.errs.map(e => `<button type="button" class="why" data-go="${e.k}" data-t="${s.from}>${s.r.status}">${esc(e.m)}</button>`).join("")}
+      ${s.o === "leak" ? `<p class="small warn">${esc(s.harm)}</p>` : ""}</div>`;
+  }).join("");
+  if (J[3].o === "leak") ever.leak4 = true;
+  if (J[4].o === "leak") ever.leak5 = true;
+  if (n("wrong")) ever.wrong = true;
+  return $("#sum").textContent + (al ? "。" + al : "");
+}
+function update(speak = true) {
+  const d = countDiff(R), t = drawReps();
+  $("#diff").textContent = d.f + d.more + d.less ? `和標準答案差：欄位 ${d.f} 個、多開 ${d.more} 條、少開 ${d.less} 條` : "目前和標準答案一樣";
+  $("#json").value = JSON.stringify(toSchema(R, sc), null, 2);
+  drawGrid(); drawGraph(); drawFields(); updT();
+  if ($("#now")) $("#now").textContent = "現在的規則：" + ruleText(sel);
+  if (speak) say(t);
+}
+const updT = tries($("#tries"), [
+  { t: "先猜 5 筆裡哪 2 筆有錯，再按「對答案」。", done: () => shown },
+  { t: "放鬆規則，讓那 2 筆錯的都被放行過。提示：有一筆被兩道規則擋住，只拆一道沒有用。", done: () => ever.leak4 && ever.leak5 },
+  { t: "回到標準答案，換一個場景。找找看哪些只是換名詞，哪些規則完全沒動。", done: () => ever.scene && !(d => d.f + d.more + d.less)(countDiff(R)) }
+]);
+
+$("#grid").addEventListener("click", e => {
+  const c = e.target.closest(".cell"); if (!c) return;
+  const k = c.dataset.t; R.t = R.t.includes(k) ? R.t.filter(x => x !== k) : [...R.t, k]; update();
+});
+$("#grid").addEventListener("keydown", e => {                                    // 方向鍵在表格裡移動
+  const c = e.target.closest(".cell"), m = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0] }[e.key];
+  if (!c || !m) return;
+  e.preventDefault();
+  let [a, b] = c.dataset.t.split(">").map(x => SK.indexOf(x));
+  do { a = (a + m[0] + 5) % 5; b = (b + m[1] + 5) % 5; } while (a === b);
+  $(`[data-t="${SK[a]}>${SK[b]}"].cell`).focus();
+});
+const heat = k => { if (k !== hot) { hot = k; drawGraph(); } };
+["pointerover", "focusin"].forEach(ev => $("#grid").addEventListener(ev, e => { const c = e.target.closest(".cell"); heat(c ? c.dataset.t : ""); }));
+["pointerleave", "focusout"].forEach(ev => $("#grid").addEventListener(ev, () => heat("")));
+
+function pickField(k) { sel = k; drawFields(); drawDetail(); }
+$("#fields").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (b) { pickField(b.dataset.f); $(`[data-f=${sel}]`).focus({ preventScroll: true }); } });
+$("#detail").addEventListener("input", e => {
+  const f = R.f[sel], i = e.target.id, num = v => v === "" ? null : Math.round(+v);
+  if (i === "fMin") f.min = num(e.target.value);
+  else if (i === "fMax") f.max = num(e.target.value);
+  else return;
+  update();
+});
+$("#detail").addEventListener("change", e => {
+  const f = R.f[sel], t = e.target, i = t.id;
+  if (i === "fMin" || i === "fMax") return;
+  if (i === "fReq") f.req = t.checked;
+  else if (i === "fType") f.type = t.value;
+  else if (i === "fList") f.list = t.checked;
+  else if (i === "fPat") f.pat = t.checked;
+  else if (i === "fCond") f.cond = t.checked;
+  else f.off = t.checked ? f.off.filter(x => x !== +i.slice(1)) : [...f.off, +i.slice(1)].sort();
+  if (i === "fList") { drawDetail(); $("#fList").focus(); }
+  update();
+});
+const T = tabs($(".tabs"), id => { if (id === "tState") drawGraph(); });
+$("#reps").addEventListener("click", e => {                                      // 點錯誤原因，跳到擋住它的那條規則
+  const b = e.target.closest("[data-go]"); if (!b) return;
+  if (b.dataset.go === "move") { T.go("tState"); $(`.cell[data-t="${b.dataset.t}"]`).focus(); }
+  else { T.go("tField"); pickField(b.dataset.go); $(`[data-f=${sel}]`).focus(); }
+});
+$("#reps").addEventListener("change", e => { const g = e.target.dataset.g; if (!g) return; e.target.checked ? guess.add(g) : guess.delete(g); say(drawGuess()); });
+$("#reps").addEventListener("click", e => {
+  if (e.target.id !== "reveal") return;
+  const hit = samples(sc).filter(s => s.bad && guess.has(s.r.id)).length;
+  shown = true; $("#score").hidden = false;
+  $("#score").textContent = `你猜中 ${hit}／2 筆。${hit === 2 ? "看看理由和你想的一不一樣。" : "看看漏掉的那一筆錯在哪裡。"}接著可以動手改規則。`;
+  update(); $("#reps .why").focus({ preventScroll: true });
+});
+$("#scene").addEventListener("change", e => { sc = e.target.value; ever.scene = true; if (!shown) $("#reps").replaceChildren(); drawDetail(); update(); });
+$("#reset").addEventListener("click", () => { R = standard(); drawDetail(); update(); });
+$("#copy").addEventListener("click", e => copyText($("#json"), e.currentTarget));
+
+// 手機：結果在下方，用底部一列先看摘要；捲到結果時收起來
+$("#dock").addEventListener("click", () => $(".sum").scrollIntoView({ block: "start" }));
+new IntersectionObserver(es => { $("#dock").hidden = es[0].isIntersecting; }, { threshold: .15 }).observe($("#reps"));
+
+drawDetail(); update(false);
+onSize($("#graph").parentElement, drawGraph);
+
+/* ---------- 3. 自我測試：want 依 course_design 第 3 節人工得出 ---------- */
+window.__selftest = () => {
+  const v = (edit, s = "campus") => { const r = standard(); edit && edit(r); return judgeAll(r, s).map(x => x.o); };
+  const one = (over, from = null) => validate({ ...samples("campus")[0].r, ...over }, from, standard(), "campus").map(e => e.k);
+  const STD = ["pass", "pass", "pass", "block", "block"];
+  const open = r => r.t.push("new>done"), noProof = r => { r.f.evidence.cond = false; };
+  const pairs = SK.flatMap(a => SK.filter(b => b !== a).map(b => [a, b]));
+  const ok = pairs.filter(([a, b]) => !validate({ ...samples("campus")[2].r, status: b }, a, standard(), "campus").some(e => e.k === "move"));
+  return [
+    check("標準答案：前 3 筆過、後 2 筆擋", v(), STD),
+    check("六個場景結果相同", Object.keys(SCENES).every(s => JSON.stringify(v(null, s)) === JSON.stringify(STD)), true),
+    check("20 條路只允許 7 條", [pairs.length, ok.length], [20, 7]),
+    check("緊急上限放到 5，第 4 筆被放行", v(r => { r.f.severity.max = 5; })[3], "leak"),
+    check("只開新回報到已結案，第 5 筆仍被擋", v(open)[4], "block"),
+    check("只拿掉證據規則，第 5 筆仍被擋", v(noProof)[4], "block"),
+    check("兩道都拆，第 5 筆被放行", v(r => { open(r); noProof(r); })[4], "leak"),
+    check("關掉處理中到已結案，第 3 筆被誤擋", v(r => { r.t = r.t.filter(x => x !== "doing>done"); })[2], "wrong"),
+    check("標題 3 字被擋、4 字通過", [one({ title: "燈壞了" }), one({ title: "燈壞掉了" })], [["title"], []]),
+    check("編號 R-01 格式錯", one({ id: "R-01" }), ["id"]),
+    check("緊急程度寫成文字，型別錯", one({ severity: "2" }), ["severity"]),
+    check("已分派沒有處理人", one({ status: "assigned" }, "new"), ["assignee"]),
+    check("匯出 11 個必填欄位、7 條轉換", (o => [o.required.length, Object.values(o["x-transitions"]).flat().length])(JSON.parse(JSON.stringify(toSchema(standard(), "campus")))), [11, 7])
+  ];
+};
+</script>
+</body>
+</html>

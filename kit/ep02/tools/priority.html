@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>需求排序小工具</title>
+<!-- 離線單檔：檔案只在你的瀏覽器裡讀取，不會上傳。 -->
+<style>
+  :root { --ink:#14261f; --soft:#52655b; --paper:#eef2ea; --card:#fff; --line:#cbd6cc; --green:#1f5a47; --orange:#b5470b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:17px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif; }
+  main { max-width:980px; margin:0 auto; padding:24px 20px 48px; }
+  h1 { font-size:26px; margin:0; } h2 { font-size:20px; margin:28px 0 8px; } p { margin:6px 0; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin:12px 0; }
+  textarea { width:100%; min-height:150px; padding:12px; font:15px/1.6 ui-monospace,Menlo,Consolas,monospace; border:1px solid #7f9187; border-radius:6px; }
+  input[type=file] { font:inherit; min-height:46px; padding:8px 0; width:100%; max-width:420px; }
+  button { min-height:46px; padding:8px 22px; font:inherit; font-weight:700; color:#fff; background:var(--orange); border:0; border-radius:6px; cursor:pointer; }
+  :focus-visible { outline:3px solid #2b7fff; outline-offset:2px; }
+  .wrap { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:10px; }
+  table { width:100%; border-collapse:collapse; } th,td { text-align:left; padding:10px 14px; border-top:1px solid var(--line); vertical-align:top; }
+  thead th { border-top:0; font-size:14px; color:var(--soft); white-space:nowrap; } td.n { font-variant-numeric:tabular-nums; white-space:nowrap; }
+  td.s { font-weight:700; font-size:19px; } .flag { display:block; color:var(--orange); font-size:15px; font-weight:700; }
+  .err { color:#a3230f; font-weight:700; } .soft { color:var(--soft); font-size:15px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>需求排序小工具</h1>
+  <p>選擇 needs.csv，或把內容貼進來，就會算出分數並由高到低排好。</p>
+  <div class="row"><label for="file"><b>選擇檔案</b></label><input type="file" id="file" accept=".csv,.txt"></div>
+  <label for="text"><b>或貼上內容</b></label>
+  <textarea id="text" spellcheck="false" placeholder="id,need,who,evidence,reach,pain,confidence,effort"></textarea>
+  <div class="row"><button id="go" type="button">計算排序</button></div>
+  <div id="msg" role="status" aria-live="polite"></div>
+  <div id="out"></div>
+  <h2>怎麼算的</h2>
+  <p>優先分數＝reach（一個月發生幾次）×pain（多痛，1～3）×confidence（有多確定，0.5／0.8／1）÷effort（要做幾小時）</p>
+  <p class="soft">分數只幫你排順序，不替你做決定。pain 是 3 的需求要單獨看，不能因為分數低就放棄。</p>
+</main>
+<script>
+const COLS = ["id", "need", "who", "evidence", "reach", "pain", "confidence", "effort"];
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; };
+
+// 把 CSV 文字切成格子；用雙引號包起來的格子，裡面可以有逗號
+function parseCsv(text) {
+  const rows = [[]]; let cell = "", quoted = false;
+  text = text.replace(/^\uFEFF+/, "").replace(/\r\n?/g, "\n");
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') quoted = false; else cell += c; }
+    else if (c === '"' && cell === "") quoted = true;
+    else if (c === ",") { rows.at(-1).push(cell); cell = ""; }
+    else if (c === "\n") { rows.at(-1).push(cell); cell = ""; rows.push([]); }
+    else cell += c;
+  }
+  rows.at(-1).push(cell);
+  return rows.filter(r => r.some(x => x.trim() !== "")).map(r => r.map(x => x.trim()));
+}
+const score = r => r.reach * r.pain * r.confidence / r.effort;
+
+function rank(text) {
+  const rows = parseCsv(text), errors = [], items = [], seen = new Set();
+  if (!rows.length) return { items, errors: ["還沒有內容。"] };
+  if (rows[0].join(",") !== COLS.join(",")) {
+    return { items, errors: [rows[0].join("").includes("，") ? "第一行用到全形逗號「，」，請改成半形逗號「,」。" : "第一行的欄位名稱要一模一樣：" + COLS.join(",")] };
+  }
+  rows.slice(1).forEach((cells, i) => {
+    const where = `第 ${i + 2} 行（${cells[0] || "沒有編號"}）`;
+    if (cells.length !== COLS.length) { errors.push(`${where}有 ${cells.length} 格，應該是 ${COLS.length} 格。內容裡如果有逗號，請改用頓號或分號。`); return; }
+    const r = Object.fromEntries(COLS.map((c, k) => [c, cells[k]])), bad = [];
+    for (const c of ["reach", "pain", "confidence", "effort"]) { const v = Number(r[c]); if (r[c] === "" || !Number.isFinite(v) || v < 0) bad.push(`${c} 要是數字`); r[c] = v; }
+    if (!bad.length) {
+      if (![1, 2, 3].includes(r.pain)) bad.push("pain 只能是 1、2、3");
+      if (![0.5, 0.8, 1].includes(r.confidence)) bad.push("confidence 只能是 0.5、0.8、1");
+      if (r.effort <= 0) bad.push("effort 要大於 0");
+    }
+    if (seen.has(r.id)) bad.push(`編號 ${r.id} 重複了，請改成沒用過的編號`);
+    seen.add(r.id);
+    if (bad.length) errors.push(where + bad.join("；") + "。"); else items.push({ ...r, score: score(r) });
+  });
+  items.sort((a, b) => b.score - a.score);
+  return { items, errors };
+}
+
+function render() {
+  const { items, errors } = rank($("text").value);
+  $("msg").replaceChildren(...errors.map(e => el("p", e, "err")), ...(items.length ? [el("p", `已排好 ${items.length} 條需求${errors.length ? `，另有 ${errors.length} 行沒算進去` : ""}。`)] : []));
+  if (!items.length) { $("out").replaceChildren(); return; }
+  const table = document.createElement("table"), head = document.createElement("thead"), body = document.createElement("tbody"), tr = document.createElement("tr");
+  for (const h of ["名次", "需求", "算式", "分數"]) tr.append(el("th", h));
+  head.append(tr);
+  items.forEach((r, i) => {
+    const row = document.createElement("tr"), need = document.createElement("td");
+    need.append(el("b", `${r.id} ${r.need}`), el("span", `｜證據：${r.evidence || "無"}`, "soft"));
+    if (r.pain === 3) need.append(el("span", "pain 是 3：不管名次，單獨決定要不要做", "flag"));
+    if (!r.evidence) need.append(el("span", "沒有證據：先回現場再問一次", "flag"));
+    row.append(el("td", String(i + 1), "n"), need, el("td", `${r.reach}×${r.pain}×${r.confidence}÷${r.effort}`, "n"), el("td", r.score.toFixed(2), "n s"));
+    body.append(row);
+  });
+  table.append(head, body);
+  const wrap = el("div", "", "wrap"); wrap.append(table); $("out").replaceChildren(wrap);
+}
+$("go").addEventListener("click", render);
+$("file").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const buf = await f.arrayBuffer(); let text = new TextDecoder("utf-8").decode(buf);
+  if (text.includes("\uFFFD")) text = new TextDecoder("big5").decode(buf);   // 舊版 Excel 存的 CSV 可能是 Big5
+  $("text").value = text.replace(/^\uFEFF/, ""); render(); e.target.value = "";
+});
+</script>
+</body>
+</html>
