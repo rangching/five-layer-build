@@ -22,8 +22,11 @@ D 的情況：先處理現場，再處理系統
 ## 第 2 步　還原（10 分鐘內）
 
 A 資料：
-python3 backup.py check backup/最新的一份.db
-python3 backup.py restore backup/最新的一份.db
+到 backup 資料夾，挑檔名 station- 開頭、時間在出事之前、最晚的那一份
+不要挑 before-restore- 開頭的，那是上一次還原前留下的資料
+python3 backup.py check backup/station-出事前的那一份.db
+筆數明顯不對，就再往前挑一份。對了才還原：
+python3 backup.py restore backup/station-出事前的那一份.db
 
 B 版本：
 git log --oneline
@@ -35,8 +38,9 @@ C 個資：先不要刪紀錄。停止服務，保留 data/server.log.jsonl，�
 ## 第 3 步　確認
 
 重新啟動：python3 server.py
-新增一筆測試回報，再不受理它
-數一下清單筆數，和備份時一樣
+用分派人的角色數清單筆數，要和還原時顯示的 reports 筆數一樣
+打開一兩筆，看內容對不對
+最後新增一筆測試回報，再不受理它。清單會多這一筆，這是正常的
 
 ## 第 4 步　通知
 

@@ -28,7 +28,7 @@ def wilson(good, total, z=1.96):
     return max(0.0, middle - half), min(1.0, middle + half)
 
 
-RISKY = ("派錯人", "該問人卻自己決定")      # 沒有人會發現的錯，比多問一次嚴重
+RISKY = ("派錯人", "該問人卻自己決定")      # 送出前沒有人看過的錯，比多問一次嚴重
 
 
 def judge(result, expected):

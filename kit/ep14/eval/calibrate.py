@@ -1,7 +1,7 @@
 """校準評審：拿人工標註，檢查評審抓不抓得到不合格的理由。
 
 python3 eval/calibrate.py --judge always     永遠說合格的評審（對照用）
-python3 eval/calibrate.py --judge v1         看到「因為」或「舊案」就放行
+python3 eval/calibrate.py --judge v1         看到「因為」「舊案」「負責」任何一個就放行
 python3 eval/calibrate.py --judge v2         回頭查編號和名冊
 加上 --split test：換成保留組，最後才跑。
 加上 --seen 0.7：評審說 70% 合格時，推回真正的合格比例。

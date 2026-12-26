@@ -144,7 +144,7 @@ def main(argv, root=HERE):
         ok, detail = function(root)
         failed += not ok
         print(f"{'PASS' if ok else 'FAIL'}　{name}　{detail}")
-    print(f"共 {len(checks)} 項，{failed} 項沒過。" + ("還不能開放" if failed else ("可以開放給外部使用者" if "--public" in argv else "可以請認識的人試用，只收假資料")))
+    print(f"共 {len(checks)} 項，{failed} 項沒過。" + ("還不能開放" if failed else ("程式查得到的都過了。開放給外部使用者之前，還要請懂資安的人審查" if "--public" in argv else "可以請認識的人試用，只收假資料")))
     return 1 if failed else 0
 
 

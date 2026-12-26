@@ -136,7 +136,8 @@ class Doors(ServerCase):
         self.assertEqual(self.call("/api/reports", "dispatcher", host="other.example")[0], 403)
         self.assertEqual(self.call("/api/reports", "worker", "", GOOD)[0], 403)
         self.assertEqual(self.move("R-0001", "worker", to="assigned", assignee="水電維修")[0], 403)
-        self.assertEqual(self.move("R-0001", "reporter", to="rejected")[0], 403)
+        code, answer = self.call("/api/reports/R-0001/move", "reporter", "小安", {"to": "rejected"})
+        self.assertEqual((code, answer["error"]), (403, "回報人不能改狀態"))
 
     def test_server_decides_id_status_and_reporter(self):
         report = self.add(id="R-9999", status="done", reporter="阿哲", assignee="我")[1]
