@@ -14,6 +14,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DB = HERE / "station.db"
 FOLDER = HERE / "backup"
+TABLES = ("reports", "evidence")     # 回報、證據。少一張，就不是完整的備份
 
 
 def copy_db(source, target):
@@ -43,13 +44,14 @@ def make(db=DB, folder=FOLDER, stamp=None):
 
 
 def check(file):
-    """還原到暫存資料夾，再數一次。回傳每張表的筆數。"""
+    """還原到暫存資料夾，確認表都在，再數一次。回傳每張表的筆數。"""
     with tempfile.TemporaryDirectory() as temp:
         trial = Path(temp) / "trial.db"
         copy_db(file, trial)
         rows = count_rows(trial)
-    if "reports" not in rows:
-        raise sqlite3.DatabaseError("裡面沒有 reports 這張表，不是回報站的備份")
+    lost = [name for name in TABLES if name not in rows]
+    if lost:
+        raise sqlite3.DatabaseError(f"裡面少了 {'、'.join(lost)} 表，不是完整的回報站備份")
     return rows
 
 

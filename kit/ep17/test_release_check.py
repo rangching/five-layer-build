@@ -27,6 +27,7 @@ class Temp(unittest.TestCase):
     def make_db(self, name="station.db", rows=2):
         with closing(sqlite3.connect(self.root / name)) as db, db:
             db.execute("CREATE TABLE reports (id TEXT)")
+            db.execute("CREATE TABLE evidence (id INTEGER)")
             db.executemany("INSERT INTO reports VALUES (?)", [(f"R-{n:04d}",) for n in range(rows)])
         return self.root / name
 
@@ -89,15 +90,21 @@ class Backup(Temp):
         with closing(sqlite3.connect(db)) as c, c:
             c.execute("DELETE FROM reports")
         kept = backup.restore(file, db, folder, "2")
-        self.assertEqual(backup.count_rows(db), {"reports": 3})
-        self.assertEqual(backup.count_rows(kept), {"reports": 0})       # 還原前的樣子也留著
+        self.assertEqual(backup.count_rows(db), {"evidence": 0, "reports": 3})
+        self.assertEqual(backup.count_rows(kept), {"evidence": 0, "reports": 0})       # 還原前的樣子也留著
 
     def test_壞掉的備份不會蓋掉現在的資料(self):
         db = self.make_db(rows=3)
         self.write("bad.db", "這不是資料庫" * 200)
-        with self.assertRaises(sqlite3.DatabaseError):
-            backup.restore(self.root / "bad.db", db, self.root / "backup", "1")
-        self.assertEqual(backup.count_rows(db), {"reports": 3})
+        files = [self.root / "bad.db"]
+        for table in backup.TABLES:              # 讀得開，但是少了一張表
+            files.append(self.make_db(f"no-{table}.db"))
+            with closing(sqlite3.connect(files[-1])) as c, c:
+                c.execute(f"DROP TABLE {table}")
+        for file in files:
+            with self.subTest(file.name), self.assertRaises(sqlite3.DatabaseError):
+                backup.restore(file, db, self.root / "backup", "1")
+        self.assertEqual(backup.count_rows(db), {"evidence": 0, "reports": 3})
 
 
 class Budget(Temp):
