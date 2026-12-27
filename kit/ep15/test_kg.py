@@ -42,7 +42,7 @@ class ChangeTest(unittest.TestCase):
         self.assertEqual(self.graph, before)
 
     def test_bad_changes_are_refused(self):
-        for new, day in (("沒登記的人", "2027-01-01"), ("總務組", "2026-10-01"), ("電梯廠商", "2027-01-01")):
+        for new, day in (("沒登記的人", "2027-01-01"), ("總務組", "2026-10-01"), ("電梯廠商", "2027-01-01"), ("總務組", "2027-1-1")):
             with self.assertRaises(ValueError):
                 kg.change(self.graph, *LIFT, new, day)
 
@@ -68,6 +68,7 @@ class CheckTest(unittest.TestCase):
     def test_unknown_node_and_relation(self):
         self.assertIn("沒有「路人」這個節點", self.add("北棟電梯", "maintained_by", "路人", "2024-01-01", "2024-02-01"))
         self.assertIn("沒有「喜歡」這種關係", self.add("總務組", "喜歡", "園藝組"))
+        self.assertIn("日期「2024-3-1」", self.add("南棟電梯", "maintained_by", "總務組", "2024-01-01", "2024-3-1"))
 
 
 class ConnectTest(unittest.TestCase):

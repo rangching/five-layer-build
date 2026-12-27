@@ -25,7 +25,7 @@ A 資料：
 到 backup 資料夾，挑檔名 station- 開頭、時間在出事之前、最晚的那一份
 不要挑 before-restore- 開頭的，那是上一次還原前留下的資料
 python3 backup.py check backup/station-出事前的那一份.db
-筆數明顯不對，就再往前挑一份。對了才還原：
+要同時列出 evidence 和 reports 的筆數。少一張表，或筆數明顯不對，就再往前挑一份。對了才還原：
 python3 backup.py restore backup/station-出事前的那一份.db
 
 B 版本：
@@ -39,6 +39,7 @@ C 個資：先不要刪紀錄。停止服務，保留 data/server.log.jsonl，�
 
 重新啟動：python3 server.py
 用分派人的角色數清單筆數，要和還原時顯示的 reports 筆數一樣
+還原時顯示的 evidence 筆數，要和備份時記下的一樣
 打開一兩筆，看內容對不對
 最後新增一筆測試回報，再不受理它。清單會多這一筆，這是正常的
 

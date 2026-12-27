@@ -268,7 +268,7 @@ $("mic").onclick = () => {
     $("mic").textContent = "開始說"; $("mic").classList.remove("on");
     if (failed) return;
     if (!$("said").value.trim()) { $("micState").textContent = SPEECH_ERRORS["no-speech"]; return; }
-    const wait = ended ? `瀏覽器認定你說完之後，又等了 ${((performance.now() - ended) / 1000).toFixed(1)} 秒。` : "";
+    const wait = ended ? `瀏覽器認定你說完之後，又等了 ${((performance.now() - ended) / 1000).toFixed(1)} 秒。` : "這次量不到等待時間，請看手機碼錶。";   // 有些瀏覽器不會觸發 speechend
     showDraft();
     $("micState").textContent = `聽完了。${wait}草稿在下面。`;
   };

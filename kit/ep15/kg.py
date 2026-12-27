@@ -52,8 +52,16 @@ def who_points_to(o, p, at, graph):
 
 # ---------- 改變：不刪舊的 ----------
 
+def bad_date(day):
+    """日期是用文字比大小的，月和日沒補成兩位，順序就會錯。沒問題就回傳空字串。"""
+    ok = isinstance(day, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", day)
+    return "" if ok else f"日期「{day}」要寫成 2027-01-01 這種格式，月和日都補成兩位"
+
+
 def change(graph, s, p, new, at):
     """從 at 那天起換成 new。舊的邊只補上結束日，不刪掉。回傳新的圖。"""
+    if bad_date(at):
+        raise ValueError(bad_date(at))
     names = {n["id"] for n in graph["nodes"]}
     if s not in names or new not in names:
         raise ValueError(f"圖上沒有「{s if s not in names else new}」，先加節點")
@@ -83,6 +91,8 @@ def check(graph):
         for end in (e["s"], e["o"]):
             if end not in names:
                 problems.append(f"{where}：圖上沒有「{end}」這個節點")
+        wrong = [bad_date(day) for day in (e["valid_from"], e["valid_to"]) if day is not None and bad_date(day)]
+        problems += [f"{where}：{text}" for text in wrong]
         if e["valid_to"] is not None and e["valid_to"] <= e["valid_from"]:
             problems.append(f"{where}：結束日要晚於開始日")
         for other in graph["edges"][:i - 1]:
